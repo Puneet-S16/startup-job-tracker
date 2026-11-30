@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "jobs",
     "profiles",
     "recommendations",
+    "tracker",
 ]
 
 MIDDLEWARE = [

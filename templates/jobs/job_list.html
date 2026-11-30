@@ -5,7 +5,7 @@
 {% block content %}
   <hgroup>
     <h1>Startup jobs</h1>
-    <p>{{ jobs|length }} open role{{ jobs|length|pluralize }}{% if filters_active %} match your filters{% endif %}, newest first.</p>
+    <p>{{ jobs|length }} open role{{ jobs|length|pluralize }}{% if filters_active %} {{ jobs|length|pluralize:"matches,match" }} your filters{% endif %}, newest first.</p>
   </hgroup>
 
   {# Filters live in the URL (e.g. /jobs/?role=product&stage=seed) so a filtered list can be shared or bookmarked. #}
@@ -59,6 +59,15 @@
         </p>
         <footer>
           <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
+          {% if job.pk in saved_job_ids %}
+            <a href="{% url 'tracker:list' %}" role="button" class="secondary outline saved-label">Saved</a>
+          {% else %}
+            <form method="post" action="{% url 'tracker:save' job.pk %}" style="display: inline;">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="secondary save-button">Save</button>
+            </form>
+          {% endif %}
         </footer>
       </article>
     {% endfor %}

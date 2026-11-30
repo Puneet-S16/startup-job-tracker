@@ -1,0 +1,168 @@
+"""Issue #28: save jobs to my application tracker and track their status."""
+
+from datetime import date
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from jobs.models import Company, Job
+
+from .models import SavedJob
+
+User = get_user_model()
+PASSWORD = "s3cure-pass-123"
+
+
+class TrackerTestCase(TestCase):
+    def setUp(self):
+        self.me = User.objects.create_user(email="me@example.com", password=PASSWORD)
+        self.other = User.objects.create_user(email="other@example.com", password=PASSWORD)
+        company = Company.objects.create(name="Lanternfish Labs", stage=Company.Stage.SEED)
+        self.pm = Job.objects.create(
+            company=company, title="Product Manager", location="New York, NY", role_type=Job.RoleType.PRODUCT,
+            posted_date=date(2026, 11, 10), apply_url="https://lanternfish-labs.example.com/careers/pm",
+        )
+        self.ops = Job.objects.create(
+            company=company, title="Operations Lead", location="Remote", role_type=Job.RoleType.OPERATIONS,
+            posted_date=date(2026, 11, 9), apply_url="https://lanternfish-labs.example.com/careers/ops",
+        )
+        self.client.force_login(self.me)
+
+    def save(self, job, **data):
+        return self.client.post(reverse("tracker:save", args=[job.pk]), data)
+
+
+class SaveJobTests(TrackerTestCase):
+    def test_jobs_list_has_save_button(self):
+        response = self.client.get(reverse("jobs:list"))
+        self.assertContains(response, f'action="{reverse("tracker:save", args=[self.pm.pk])}"')
+        self.assertContains(response, "save-button", count=2)
+
+    def test_save_adds_job_to_my_tracker(self):
+        response = self.save(self.pm)
+        self.assertRedirects(response, reverse("jobs:list"))
+        saved = SavedJob.objects.get(user=self.me, job=self.pm)
+        self.assertEqual(saved.status, SavedJob.Status.SAVED)
+
+    def test_saved_job_shows_saved_instead_of_save(self):
+        self.save(self.pm)
+        response = self.client.get(reverse("jobs:list"))
+        self.assertContains(response, "saved-label", count=1)
+        self.assertNotContains(response, f'action="{reverse("tracker:save", args=[self.pm.pk])}"')
+        self.assertContains(response, f'action="{reverse("tracker:save", args=[self.ops.pk])}"')  # not saved yet
+
+    def test_saving_twice_does_not_duplicate(self):
+        self.save(self.pm)
+        self.save(self.pm)
+        self.assertEqual(SavedJob.objects.filter(user=self.me, job=self.pm).count(), 1)
+
+    def test_save_returns_to_the_filtered_list(self):
+        response = self.save(self.pm, next="/jobs/?role=product")
+        self.assertRedirects(response, "/jobs/?role=product")
+
+    def test_save_never_redirects_to_another_site(self):
+        response = self.save(self.pm, next="https://evil.example.com/")
+        self.assertRedirects(response, reverse("jobs:list"))
+
+    def test_save_unknown_job_is_not_found(self):
+        response = self.client.post(reverse("tracker:save", args=[99999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_save_needs_a_post(self):
+        response = self.client.get(reverse("tracker:save", args=[self.pm.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(SavedJob.objects.exists())
+
+    def test_saved_on_someone_elses_list_does_not_mark_mine(self):
+        SavedJob.objects.create(user=self.other, job=self.pm)
+        response = self.client.get(reverse("jobs:list"))
+        self.assertNotContains(response, "saved-label")
+
+
+class TrackerPageTests(TrackerTestCase):
+    def test_url_is_tracker(self):
+        self.assertEqual(reverse("tracker:list"), "/tracker/")
+
+    def test_lists_my_saved_jobs_with_company_title_status_and_date(self):
+        self.save(self.pm)
+        response = self.client.get(reverse("tracker:list"))
+        self.assertContains(response, "Product Manager")
+        self.assertContains(response, "Lanternfish Labs")
+        self.assertContains(response, '<mark class="status">Saved</mark>', html=True)
+        self.assertContains(response, "Saved <time")  # date saved
+
+    def test_empty_tracker_points_to_jobs(self):
+        response = self.client.get(reverse("tracker:list"))
+        self.assertContains(response, 'id="empty-tracker"')
+        self.assertContains(response, f'href="{reverse("jobs:list")}"')
+
+    def test_shows_all_five_statuses(self):
+        self.save(self.pm)
+        response = self.client.get(reverse("tracker:list"))
+        for label in ["Saved", "Applied", "Interviewing", "Offer", "Rejected"]:
+            self.assertContains(response, f">{label}</option>")
+
+    def test_nav_has_my_tracker_link(self):
+        response = self.client.get(reverse("jobs:list"))
+        self.assertContains(response, f'href="{reverse("tracker:list")}">My Tracker</a>')
+
+    def test_logged_out_visitor_is_sent_to_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("tracker:list"))
+        self.assertRedirects(response, f"{reverse('login')}?next=/tracker/")
+
+    def test_fixed_number_of_queries(self):
+        for job in [self.pm, self.ops]:
+            SavedJob.objects.create(user=self.me, job=job)
+        # Session + user + one query for saved jobs with their jobs and companies.
+        with self.assertNumQueries(3):
+            self.client.get(reverse("tracker:list"))
+
+
+class StatusAndRemoveTests(TrackerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.mine = SavedJob.objects.create(user=self.me, job=self.pm)
+        self.theirs = SavedJob.objects.create(user=self.other, job=self.ops)
+
+    def test_change_status(self):
+        response = self.client.post(reverse("tracker:status", args=[self.mine.pk]), {"status": "interviewing"})
+        self.assertRedirects(response, reverse("tracker:list"))
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, SavedJob.Status.INTERVIEWING)
+
+    def test_unknown_status_is_refused(self):
+        self.client.post(reverse("tracker:status", args=[self.mine.pk]), {"status": "hired-on-the-spot"})
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, SavedJob.Status.SAVED)
+
+    def test_remove(self):
+        response = self.client.post(reverse("tracker:remove", args=[self.mine.pk]))
+        self.assertRedirects(response, reverse("tracker:list"))
+        self.assertFalse(SavedJob.objects.filter(pk=self.mine.pk).exists())
+        self.assertTrue(Job.objects.filter(pk=self.pm.pk).exists())  # the job itself stays
+
+    def test_i_never_see_another_users_tracker(self):
+        response = self.client.get(reverse("tracker:list"))
+        self.assertContains(response, "Product Manager")
+        self.assertNotContains(response, "Operations Lead")
+
+    def test_i_cannot_change_another_users_status(self):
+        response = self.client.post(reverse("tracker:status", args=[self.theirs.pk]), {"status": "rejected"})
+        self.assertEqual(response.status_code, 404)
+        self.theirs.refresh_from_db()
+        self.assertEqual(self.theirs.status, SavedJob.Status.SAVED)
+
+    def test_i_cannot_remove_another_users_saved_job(self):
+        response = self.client.post(reverse("tracker:remove", args=[self.theirs.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(SavedJob.objects.filter(pk=self.theirs.pk).exists())
+
+    def test_status_and_remove_need_a_post(self):
+        self.assertEqual(self.client.get(reverse("tracker:status", args=[self.mine.pk])).status_code, 405)
+        self.assertEqual(self.client.get(reverse("tracker:remove", args=[self.mine.pk])).status_code, 405)
+
+    def test_deleting_a_job_removes_it_from_trackers(self):
+        self.pm.delete()
+        self.assertFalse(SavedJob.objects.filter(pk=self.mine.pk).exists())

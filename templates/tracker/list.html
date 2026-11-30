@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}My Tracker · Funky Lobsters{% endblock %}
+
+{% block content %}
+  <hgroup>
+    <h1>My Tracker</h1>
+    <p>{{ saved_jobs|length }} saved job{{ saved_jobs|length|pluralize }}, most recently saved first.</p>
+  </hgroup>
+
+  {% if saved_jobs %}
+    {# One card per saved job, so the status menu and buttons fit on a phone screen. #}
+    {% for saved in saved_jobs %}
+      <article class="saved-job" id="saved-{{ saved.pk }}">
+        <header>
+          <strong><a href="{% url 'jobs:detail' saved.job.pk %}">{{ saved.job.title }}</a></strong><br>
+          <small><a href="{% url 'jobs:company_detail' saved.job.company.pk %}">{{ saved.job.company.name }}</a>
+            · Saved <time datetime="{{ saved.saved_at|date:'Y-m-d' }}">{{ saved.saved_at|date:"M j, Y" }}</time></small>
+        </header>
+        <p>Status: <mark class="status">{{ saved.get_status_display }}</mark></p>
+        <form method="post" action="{% url 'tracker:status' saved.pk %}">
+          {% csrf_token %}
+          <fieldset role="group">
+            <select name="status" aria-label="Status for {{ saved.job.title }}">
+              {% for value, label in status_choices %}
+                <option value="{{ value }}"{% if saved.status == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit">Update</button>
+          </fieldset>
+        </form>
+        <footer>
+          <a href="{{ saved.job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button" class="secondary">View posting</a>
+          <form method="post" action="{% url 'tracker:remove' saved.pk %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="secondary outline">Remove</button>
+          </form>
+        </footer>
+      </article>
+    {% endfor %}
+  {% else %}
+    <article id="empty-tracker">
+      <p>You haven't saved any jobs yet. <a href="{% url 'jobs:list' %}">Browse jobs</a> and click <strong>Save</strong> on the ones you like.</p>
+    </article>
+  {% endif %}
+{% endblock %}
