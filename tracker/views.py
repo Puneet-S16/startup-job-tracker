@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -19,10 +20,16 @@ def back_to(request, default):
 
 @login_required
 def tracker(request):
-    """My saved jobs, most recently saved first. Only ever the logged-in user's own."""
-    saved_jobs = SavedJob.objects.filter(user=request.user).select_related("job__company")
+    """My saved jobs as a Notion-style board: one column per status, most recently saved first.
+    Only ever the logged-in user's own."""
+    saved_jobs = list(SavedJob.objects.filter(user=request.user).select_related("job__company"))
+    columns = [
+        (value, label, [saved for saved in saved_jobs if saved.status == value])
+        for value, label in SavedJob.Status.choices
+    ]
     return render(request, "tracker/list.html", {
         "saved_jobs": saved_jobs,
+        "columns": columns,
         "status_choices": SavedJob.Status.choices,
     })
 
@@ -41,9 +48,18 @@ def save_job(request, job_id):
 @login_required
 @require_POST
 def change_status(request, pk):
-    """Change the status of one of MY saved jobs. Someone else's saved job is "not found"."""
+    """Change the status of one of MY saved jobs (moving its card to another column).
+    Someone else's saved job is "not found". The board's drag-and-drop asks for JSON
+    (Accept: application/json) and gets a short answer instead of a page reload."""
     saved = get_object_or_404(SavedJob, pk=pk, user=request.user)
     status = request.POST.get("status", "")
+    wants_json = "application/json" in request.headers.get("Accept", "")
+    if wants_json:
+        if status not in SavedJob.Status.values:
+            return JsonResponse({"error": "unknown status"}, status=400)
+        saved.status = status
+        saved.save(update_fields=["status", "updated_at"])
+        return JsonResponse({"id": saved.pk, "status": saved.status})
     if status in SavedJob.Status.values:
         saved.status = status
         saved.save(update_fields=["status", "updated_at"])

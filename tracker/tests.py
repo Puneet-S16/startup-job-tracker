@@ -89,8 +89,10 @@ class TrackerPageTests(TrackerTestCase):
         response = self.client.get(reverse("tracker:list"))
         self.assertContains(response, "Product Manager")
         self.assertContains(response, "Lanternfish Labs")
-        self.assertContains(response, '<mark class="status">Saved</mark>', html=True)
         self.assertContains(response, "Saved <time")  # date saved
+        # It's in the "Saved" column of the board.
+        board = response.context["columns"]
+        self.assertEqual([saved.job for saved in board[0][2]], [self.pm])
 
     def test_empty_tracker_points_to_jobs(self):
         response = self.client.get(reverse("tracker:list"))
@@ -120,6 +122,37 @@ class TrackerPageTests(TrackerTestCase):
             self.client.get(reverse("tracker:list"))
 
 
+class BoardTests(TrackerTestCase):
+    """Notion-style board: one column per status, cards in the right column."""
+
+    def test_five_columns_in_order(self):
+        SavedJob.objects.create(user=self.me, job=self.pm)
+        response = self.client.get(reverse("tracker:list"))
+        self.assertEqual([label for _, label, _ in response.context["columns"]],
+                         ["Saved", "Applied", "Interviewing", "Offer", "Rejected"])
+        html = response.content.decode()
+        positions = [html.index(f'id="column-{value}"') for value in SavedJob.Status.values]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_cards_are_in_their_status_column(self):
+        SavedJob.objects.create(user=self.me, job=self.pm, status=SavedJob.Status.INTERVIEWING)
+        SavedJob.objects.create(user=self.me, job=self.ops, status=SavedJob.Status.APPLIED)
+        columns = {value: [s.job for s in items] for value, _, items in self.client.get(reverse("tracker:list")).context["columns"]}
+        self.assertEqual(columns["interviewing"], [self.pm])
+        self.assertEqual(columns["applied"], [self.ops])
+        self.assertEqual(columns["saved"], [])
+
+    def test_empty_column_invites_a_drop(self):
+        SavedJob.objects.create(user=self.me, job=self.pm)
+        self.assertContains(self.client.get(reverse("tracker:list")), '<p class="empty-column">Drop a job here</p>', count=4)
+
+    def test_cards_are_draggable(self):
+        saved = SavedJob.objects.create(user=self.me, job=self.pm)
+        response = self.client.get(reverse("tracker:list"))
+        self.assertContains(response, f'data-status-url="{reverse("tracker:status", args=[saved.pk])}"')
+        self.assertContains(response, 'draggable="true"')
+
+
 class StatusAndRemoveTests(TrackerTestCase):
     def setUp(self):
         super().setUp()
@@ -131,6 +164,28 @@ class StatusAndRemoveTests(TrackerTestCase):
         self.assertRedirects(response, reverse("tracker:list"))
         self.mine.refresh_from_db()
         self.assertEqual(self.mine.status, SavedJob.Status.INTERVIEWING)
+
+    def test_drag_and_drop_gets_a_short_json_answer(self):
+        response = self.client.post(reverse("tracker:status", args=[self.mine.pk]), {"status": "offer"},
+                                    HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"id": self.mine.pk, "status": "offer"})
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, SavedJob.Status.OFFER)
+
+    def test_drag_and_drop_unknown_status_is_refused(self):
+        response = self.client.post(reverse("tracker:status", args=[self.mine.pk]), {"status": "nope"},
+                                    HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 400)
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.status, SavedJob.Status.SAVED)
+
+    def test_drag_and_drop_on_another_users_card_is_not_found(self):
+        response = self.client.post(reverse("tracker:status", args=[self.theirs.pk]), {"status": "offer"},
+                                    HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 404)
+        self.theirs.refresh_from_db()
+        self.assertEqual(self.theirs.status, SavedJob.Status.SAVED)
 
     def test_unknown_status_is_refused(self):
         self.client.post(reverse("tracker:status", args=[self.mine.pk]), {"status": "hired-on-the-spot"})
