@@ -29,9 +29,9 @@
             <button type="submit">Update</button>
           </fieldset>
         </form>
-        <footer>
+        <footer class="button-row">
           <a href="{{ saved.job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button" class="secondary">View posting</a>
-          <form method="post" action="{% url 'tracker:remove' saved.pk %}" style="display: inline;">
+          <form method="post" action="{% url 'tracker:remove' saved.pk %}">
             {% csrf_token %}
             <button type="submit" class="secondary outline">Remove</button>
           </form>
