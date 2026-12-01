@@ -1,0 +1,65 @@
+# Sprint 3: MVP development
+
+**Team:** funky-lobsters · **Dates:** Nov 19 to Dec 2, 2026 ·
+**Staging:** https://funky-lobsters-staging.onrender.com · **Production:** https://funky-lobsters.onrender.com
+
+## Sprint goal
+
+Make the core job seeker loop work end to end on staging: find a startup job, save it, track the application, and get
+AI picks that open instantly. Start real job data, as Kyle suggested in his Sprint 1 feedback.
+
+## What shipped
+
+- **Application tracker:** a **Save** button on every job, and **My Tracker** (`/tracker/`), a Notion-style board with
+  one column per status (Saved → Applied → Interviewing → Offer → Rejected). Cards are dragged between columns on a
+  laptop or moved with a menu on a phone. Each user only sees their own saved jobs. Also fixes the "1 open role match"
+  wording carried over from Sprint 2
+  ([#28](https://github.com/funky-lobsters/startup-job-tracker/issues/28), PR [#61](https://github.com/funky-lobsters/startup-job-tracker/pull/61)).
+- **"For you" opens instantly:** the AI's picks are saved per user and shown at once. When the profile or the job list
+  changes, the old picks stay on screen while fresh ones load in the background, and **Refresh picks** asks the AI again
+  on purpose. If the AI fails, the last picks stay visible with a friendly message
+  ([#62](https://github.com/funky-lobsters/startup-job-tracker/issues/62), PR [#63](https://github.com/funky-lobsters/startup-job-tracker/pull/63)).
+- **Home page shows the newest jobs:** logged-in users see the 5 newest jobs with links and a **See all jobs** button.
+  Logged-out visitors get a short intro with **Log in** / **Sign up**
+  ([#46](https://github.com/funky-lobsters/startup-job-tracker/issues/46), PR [#64](https://github.com/funky-lobsters/startup-job-tracker/pull/64)).
+- **Technical challenge, started and documented** in [`docs/mgt656/technical.md`](../technical.md): CI (tests + Gitleaks,
+  merge blocked on failure), CD (staging deploys on merge, production promoted on purpose), a `/health/` page showing
+  the live commit and database status, and structured LLM output that drives the "For you" list.
+
+## What works on staging now
+
+Log in at [https://funky-lobsters-staging.onrender.com/login/](https://funky-lobsters-staging.onrender.com/login/) (grader accounts: see the submission notes), then:
+- **Home:** the 5 newest jobs; click one for its detail page, or **See all jobs**.
+- **[Jobs](https://funky-lobsters-staging.onrender.com/jobs/):** every job, newest first, with filters by role type, location and company stage.
+  **Save** a few jobs: the button turns into **Saved**.
+- **[My Tracker](https://funky-lobsters-staging.onrender.com/tracker/):** your saved jobs on the board. Drag one to **Applied**, reload, and it stays there.
+- **[Companies](https://funky-lobsters-staging.onrender.com/companies/)** and each company's page with its jobs.
+- **[Profile](https://funky-lobsters-staging.onrender.com/profile/)** then **[For you](https://funky-lobsters-staging.onrender.com/recommendations/):** the first visit fills in after a few
+  seconds; after that the picks show instantly, with the time the AI picked them.
+- [`/health/`](https://funky-lobsters-staging.onrender.com/health/), [`/26fd193`](https://funky-lobsters-staging.onrender.com/26fd193) and [`/26fd193/stats`](https://funky-lobsters-staging.onrender.com/26fd193/stats) still work.
+
+Production runs an earlier build. It is promoted from staging on purpose and will be updated in Sprint 4.
+
+## Working with agents
+
+- **Screenshots catch what tests don't.** The tracker's tests all passed, but having the agent check the board in a real
+  browser at laptop and phone sizes found four layout problems (a stretched Remove button, the top menu cut off on
+  phones, the fifth column cut off on smaller laptops, words breaking in card links). We now ask for a phone and a
+  laptop check on every page that changes how things look.
+- **Describing the experience, not the code.** For "For you" we didn't tell the agent how to cache anything. We said it
+  should feel like YouTube or Instagram: saved picks at once, fresh ones in the background. The agent's first plan was
+  only "save picks + a Refresh button"; we pushed back and asked for the background refresh, which it then built and
+  tested without ever calling the real AI.
+
+## Backlog changes for next sprint
+
+- **Carried over: real job data.** Importing jobs from real company career pages
+  ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), part of [#30](https://github.com/funky-lobsters/startup-job-tracker/issues/30))
+  did not ship this sprint and moves to the Sprint 4 iteration. It is our first priority, since Kyle asked to try one
+  real source.
+- **Technical challenge for Sprint 4:** finish the items in `technical.md` and add code style checks and error tracking
+  ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)), plus releasing to production by merging a PR
+  ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
+- **Design:** agree on a look from the mood board ([#55](https://github.com/funky-lobsters/startup-job-tracker/issues/55)).
+- **Before the A/B run:** promote the final build to production, delete our own test visits from the A/B data, and
+  keep production unchanged during the announced window.
