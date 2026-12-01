@@ -51,7 +51,8 @@ class CareersUrlTests(SimpleTestCase):
 
     def test_other_sites_and_junk_are_not_recognised(self):
         for url in ["https://ramp.com/careers", "https://jobs.ashbyhq.com/", "ftp://jobs.lever.co/x",
-                    "https://jobs.lever.co/../etc", "", None, "not a url"]:
+                    "https://jobs.lever.co/../etc", "", None, "not a url",
+                    "https://boards.greenhouse.io/embed/job_board?for=acme"]:
             self.assertIsNone(parse_careers_url(url), url)
 
 
@@ -85,6 +86,12 @@ class ParseFeedTests(SimpleTestCase):
             parse_feed("greenhouse", {"something": "else"})
         with self.assertRaises(JobBoardError):
             parse_feed("lever", {"jobs": "not a list of postings"})
+
+    def test_odd_values_become_a_clear_error_not_a_crash(self):
+        for created_at in [float("nan"), 10**18]:
+            bad = [{"text": "Product Manager", "hostedUrl": "https://jobs.lever.co/acmefake/x", "createdAt": created_at}]
+            with self.assertRaises(JobBoardError):
+                parse_feed("lever", bad)
 
     def test_download_problems_become_job_board_errors(self):
         with patch("jobs.job_boards.urlopen", side_effect=TimeoutError("timed out")):
@@ -196,6 +203,57 @@ class ImportJobsCommandTests(TestCase):
         self.assertIn("Acme Fake: could not download the job board", output)
         self.assertIn("1 company with problems", output)
 
+    def test_unexpected_error_in_one_company_does_not_stop_the_others(self):
+        Company.objects.create(name="Beta Fake", careers_url="https://jobs.ashbyhq.com/betafake")
+        real_classify = classify_role
+
+        def classify(title, department=""):
+            if title == "Boom":
+                raise RuntimeError("something odd")
+            return real_classify(title, department)
+
+        def fake_fetch(provider, board):
+            title = "Boom" if board == "acmefake" else "Product Manager"
+            return postings((title, f"https://{board}.example.com/1"))
+
+        with patch(FETCH, side_effect=fake_fetch), patch("jobs.management.commands.import_jobs.classify_role", classify):
+            output = run()
+        self.assertTrue(Job.objects.filter(company__name="Beta Fake").exists())
+        self.assertIn("Acme Fake: unexpected problem (RuntimeError: something odd)", output)
+
+    def test_jobs_from_a_previous_job_board_are_closed_when_a_company_moves(self):
+        old = Job.objects.create(company=self.acme, title="Chief of Staff", location="NY", posted_date=date(2026, 11, 1),
+                                 apply_url="https://jobs.lever.co/acmefake/old", source=Job.Source.LEVER)
+        with patch(FETCH, return_value=postings(("Product Manager", "https://x.example.com/1"))):
+            run()  # Acme's careers page is now on Greenhouse
+        old.refresh_from_db()
+        self.assertFalse(old.is_open)
+
+    def test_imported_jobs_are_closed_when_the_careers_page_is_removed_or_unsupported(self):
+        with patch(FETCH, return_value=postings(("Product Manager", "https://x.example.com/1"))):
+            run()
+        manual = Job.objects.create(company=self.acme, title="Founding PM", location="NY", posted_date=date(2026, 11, 1),
+                                    apply_url="https://acme.example.com/careers/pm")
+        self.acme.careers_url = "https://acme.example.com/careers"  # moved to a site we can't read
+        self.acme.save()
+        with patch(FETCH) as fake:
+            output = run()
+        fake.assert_not_called()
+        self.assertFalse(Job.objects.get(apply_url="https://x.example.com/1").is_open)
+        self.assertTrue(Job.objects.get(pk=manual.pk).is_open)  # added by hand: never closed
+        self.assertIn("1 previously imported jobs closed", output)
+
+        Job.objects.filter(apply_url="https://x.example.com/1").update(is_open=True)
+        self.acme.careers_url = ""  # careers page removed
+        self.acme.save()
+        with patch(FETCH):
+            output = run("--dry-run")
+        self.assertTrue(Job.objects.get(apply_url="https://x.example.com/1").is_open)  # dry run saves nothing
+        with patch(FETCH):
+            output = run()
+        self.assertFalse(Job.objects.get(apply_url="https://x.example.com/1").is_open)
+        self.assertIn("no careers page any more, 1 previously imported jobs closed", output)
+
     def test_other_careers_sites_are_skipped_and_reported(self):
         Company.objects.create(name="Gamma Fake", careers_url="https://gamma.example.com/careers")
         with patch(FETCH, return_value=[]) as fake:
@@ -262,6 +320,18 @@ class ClosedJobsAreHiddenTests(TestCase):
         (_, jobs, _), problem = load_inputs(self.user)
         self.assertIsNone(problem)
         self.assertEqual(jobs, [self.open_job])
+
+    def test_saved_for_you_picks_hide_jobs_that_closed(self):
+        from profiles.models import Profile
+        from recommendations.models import RecommendationSet, SavedRecommendation
+
+        Profile.objects.create(user=self.user, background="MBA student", skills="Finance")
+        picks = RecommendationSet.objects.create(user=self.user, fingerprint="old")
+        SavedRecommendation.objects.create(recommendation_set=picks, job=self.open_job, reason="Fits you", rank=0)
+        SavedRecommendation.objects.create(recommendation_set=picks, job=self.closed_job, reason="Also fits", rank=1)
+        response = self.client.get(reverse("recommendations:list"))
+        self.assertContains(response, "Open Role")
+        self.assertNotContains(response, "Closed Role")
 
     def test_closed_job_page_says_so_instead_of_apply(self):
         response = self.client.get(reverse("jobs:detail", args=[self.closed_job.pk]))

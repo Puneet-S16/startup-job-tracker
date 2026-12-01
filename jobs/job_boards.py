@@ -58,6 +58,8 @@ def parse_careers_url(url):
     board = parts.path.strip("/").split("/")[0] if parts.path else ""
     if parts.scheme not in ("http", "https") or provider is None or not BOARD_NAME.match(board):
         return None
+    if provider == Job.Source.GREENHOUSE and board.lower() == "embed":
+        return None  # boards.greenhouse.io/embed/job_board?for=acme: use https://job-boards.greenhouse.io/acme instead
     return provider, board
 
 
@@ -90,7 +92,8 @@ def parse_feed(provider, data):
             raw = [_ashby(item) for item in data["jobs"] if item.get("isListed", True)]
         else:
             raise JobBoardError(f"unknown provider {provider!r}")
-    except (KeyError, TypeError, AttributeError) as error:
+    except (KeyError, TypeError, AttributeError, ValueError, OverflowError, OSError) as error:
+        # e.g. a missing field, or a date like NaN / year 50000 that can't be turned into a real date
         raise JobBoardError("the job board answer did not have the expected format") from error
     return [posting for posting in raw if posting is not None]
 
