@@ -29,6 +29,7 @@ class RecommendationsTestCase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(email="seeker@example.com", password=PASSWORD)
         self.url = reverse("recommendations:list")
+        self.update_url = reverse("recommendations:update")
         seed = Company.objects.create(name="Lanternfish Labs", stage=Company.Stage.SEED)
         fund = Company.objects.create(name="Harbor Ventures", stage=Company.Stage.SERIES_A)
         self.pm_job = Job.objects.create(
@@ -67,7 +68,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
             (self.pm_job.id, "You did customer interviews in consulting."),
         )
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
+        response = self.client.post(self.update_url)
 
         self.assertEqual(response.status_code, 200)
         fake_ai.assert_called_once()
@@ -85,7 +86,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.make_profile()
         fake_ai.return_value = ai_reply((self.pm_job.id, "You did customer interviews in consulting."))
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
+        response = self.client.post(self.update_url)
 
         self.assertContains(
             response, f'<a href="/jobs/{self.pm_job.id}/">Product Manager</a>', html=True,
@@ -102,7 +103,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.make_profile()
         fake_ai.return_value = ai_reply()
         self.client.force_login(self.user)
-        self.client.get(self.url)
+        self.client.post(self.update_url)
 
         messages = fake_ai.call_args.args[0]
         prompt = messages[-1]["content"]
@@ -142,7 +143,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
     def test_ai_error_shows_friendly_message(self, fake_ai):
         self.make_profile()
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
+        response = self.client.post(self.update_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="ai-error"')
@@ -152,7 +153,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
     def test_nonsense_reply_shows_friendly_message(self, fake_ai):
         self.make_profile()
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
+        response = self.client.post(self.update_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="ai-error"')
@@ -162,7 +163,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.make_profile()
         fake_ai.return_value = ai_reply()
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
+        response = self.client.post(self.update_url)
 
         self.assertContains(response, 'id="no-matches"')
 
@@ -171,7 +172,7 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.make_profile()
         self.client.force_login(self.user)
         with patch("urllib.request.urlopen") as fake_urlopen:
-            response = self.client.get(self.url)
+            response = self.client.post(self.update_url)
             fake_urlopen.assert_not_called()
         self.assertContains(response, 'id="ai-error"')
 
@@ -189,6 +190,155 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("jobs:list"))
         self.assertContains(response, f'href="{self.url}"')
+
+
+class SavedPicksTests(RecommendationsTestCase):
+    """Like a feed: opening the page never waits for the AI. Picks are saved and shown at once;
+    when the profile or the jobs change, fresh picks are fetched in the background (issue: For you is slow)."""
+
+    FETCH = {"HTTP_X_REQUESTED_WITH": "fetch"}
+
+    def setUp(self):
+        super().setUp()
+        self.profile = self.make_profile()
+        self.client.force_login(self.user)
+
+    def get_picks(self, fake_ai, *pairs, **extra):
+        fake_ai.return_value = ai_reply(*pairs)
+        return self.client.post(self.update_url, **extra)
+
+    @patch(CALL_AI)
+    def test_opening_the_page_never_calls_the_ai(self, fake_ai):
+        response = self.client.get(self.url)
+
+        fake_ai.assert_not_called()
+        self.assertContains(response, 'id="updating"')  # first visit: spinner while picks load in the background
+        self.assertContains(response, 'data-needs-update="true"')
+        self.assertContains(response, f'data-update-url="{self.update_url}"')
+
+    @patch(CALL_AI)
+    def test_saved_picks_show_instantly_on_the_next_visit(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        fake_ai.reset_mock()
+
+        response = self.client.get(self.url)
+
+        fake_ai.assert_not_called()
+        self.assertContains(response, "Investment Associate")
+        self.assertContains(response, "You know financial modeling.")
+        self.assertContains(response, 'data-needs-update="false"')
+        self.assertNotContains(response, 'id="updating"')
+        self.assertContains(response, "Picked by our AI")
+
+    @patch(CALL_AI)
+    def test_asking_again_without_changes_does_not_call_the_ai(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        fake_ai.reset_mock()
+
+        response = self.client.post(self.update_url)
+
+        fake_ai.assert_not_called()
+        self.assertContains(response, "You know financial modeling.")
+
+    @patch(CALL_AI)
+    def test_profile_change_keeps_old_picks_visible_and_marks_them_for_update(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        self.profile.skills = "SQL, growth marketing"
+        self.profile.save()
+        fake_ai.reset_mock()
+
+        response = self.client.get(self.url)
+
+        fake_ai.assert_not_called()
+        self.assertContains(response, "You know financial modeling.")  # old picks stay on screen meanwhile
+        self.assertContains(response, 'data-needs-update="true"')
+        self.assertContains(response, 'id="updating"')
+
+        self.get_picks(fake_ai, (self.pm_job.id, "Growth marketing fits this product role."))
+        fake_ai.assert_called_once()
+        response = self.client.get(self.url)
+        self.assertContains(response, "Growth marketing fits this product role.")
+        self.assertNotContains(response, "You know financial modeling.")
+        self.assertContains(response, 'data-needs-update="false"')
+
+    @patch(CALL_AI)
+    def test_new_job_marks_picks_for_update(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        Job.objects.create(
+            company=self.vc_job.company, title="Platform Associate", location="Remote",
+            role_type=Job.RoleType.VC_INVESTING, posted_date=date(2026, 11, 20),
+            apply_url="https://harbor-ventures.example.com/jobs/platform",
+        )
+        response = self.client.get(self.url)
+        self.assertContains(response, 'data-needs-update="true"')
+
+    @patch(CALL_AI)
+    def test_refresh_button_asks_the_ai_again(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        fake_ai.reset_mock()
+
+        page = self.client.get(self.url)
+        self.assertContains(page, 'name="force" value="1"')
+        self.get_picks(fake_ai, (self.pm_job.id, "A fresh take."), data={"force": "1"})
+
+        fake_ai.assert_called_once()
+        self.assertContains(self.client.get(self.url), "A fresh take.")
+
+    @patch(CALL_AI)
+    def test_background_request_gets_just_the_results_part(self, fake_ai):
+        response = self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."), **self.FETCH)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "You know financial modeling.")
+        self.assertNotContains(response, "<html")
+        self.assertNotContains(response, 'id="updating"')
+
+    @patch(CALL_AI)
+    def test_ai_error_keeps_the_last_picks(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        fake_ai.side_effect = AIError("down")
+
+        response = self.client.post(self.update_url, data={"force": "1"}, **self.FETCH)
+
+        self.assertContains(response, 'id="ai-error"')
+        self.assertContains(response, "You know financial modeling.")
+        self.assertNotContains(response, 'id="updating"')  # no endless spinner
+
+    @patch(CALL_AI)
+    def test_picks_are_private_to_each_user(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."))
+        other = User.objects.create_user(email="other@example.com", password=PASSWORD)
+        self.make_profile(user=other)
+        self.client.force_login(other)
+        fake_ai.reset_mock()
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, "You know financial modeling.")
+        self.assertContains(response, 'data-needs-update="true"')
+
+    @patch(CALL_AI)
+    def test_deleted_job_disappears_from_saved_picks(self, fake_ai):
+        self.get_picks(fake_ai, (self.vc_job.id, "You know financial modeling."), (self.pm_job.id, "Product fit."))
+        self.vc_job.delete()
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, "Investment Associate")
+        self.assertContains(response, "Product fit.")
+
+    def test_update_needs_post_and_login(self):
+        self.assertEqual(self.client.get(self.update_url).status_code, 405)
+        self.client.logout()
+        response = self.client.post(self.update_url)
+        self.assertRedirects(response, f"{reverse('login')}?next={self.update_url}", fetch_redirect_response=False)
+
+    @patch(CALL_AI)
+    def test_update_without_profile_does_not_call_the_ai(self, fake_ai):
+        self.profile.delete()
+        response = self.client.post(self.update_url, **self.FETCH)
+        fake_ai.assert_not_called()
+        self.assertContains(response, 'id="needs-profile"')
 
 
 class ParseRecommendationsTests(RecommendationsTestCase):

@@ -8,38 +8,56 @@
     <p>Up to 5 jobs our AI picked for your profile, with the reason for each.</p>
   </hgroup>
 
-  {% if needs_profile %}
-    <article id="needs-profile">
-      <p>Fill in your profile first, so we know what you are looking for.</p>
-      <a href="{% url 'profiles:edit' %}" role="button">Fill in my profile</a>
-    </article>
-  {% elif no_jobs %}
-    <article id="no-jobs">
-      <p>No jobs yet. Check back once jobs have been added.</p>
-    </article>
-  {% elif ai_error %}
-    <article id="ai-error">
-      <p>Sorry, we couldn't get recommendations right now. Please try again in a minute,
-        or <a href="{% url 'jobs:list' %}">browse all jobs</a>.</p>
-    </article>
-  {% elif recommendations %}
-    {% for job, reason in recommendations %}
-      <article class="recommendation">
-        <header>
-          <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>
-          <small>{{ job.company.name }} · {{ job.location }} · {{ job.get_role_type_display }}</small>
-        </header>
-        <p>{{ reason }}</p>
-        <footer>
-          <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
-        </footer>
-      </article>
-    {% endfor %}
-    <p><small>Not quite right? <a href="{% url 'profiles:edit' %}">Update your profile</a> and come back.</small></p>
-  {% else %}
-    <article id="no-matches">
-      <p>The AI didn't find a good match among the current jobs.
-        <a href="{% url 'profiles:edit' %}">Update your profile</a> or <a href="{% url 'jobs:list' %}">browse all jobs</a>.</p>
-    </article>
-  {% endif %}
+  <div id="recommendations" aria-live="polite"
+       data-update-url="{% url 'recommendations:update' %}"
+       data-needs-update="{% if needs_update %}true{% else %}false{% endif %}">
+    {% include "recommendations/_results.html" %}
+  </div>
+  <form id="recommendations-token" hidden>{% csrf_token %}</form>
+
+  <noscript>
+    {% if needs_update %}
+      <form method="post" action="{% url 'recommendations:update' %}">
+        {% csrf_token %}
+        <button type="submit">Get my picks</button>
+      </form>
+    {% endif %}
+  </noscript>
+
+  <script>
+    // Like a feed: the page shows saved picks at once. If they are out of date (or this is the first visit),
+    // ask our server for fresh ones in the background and swap them in. The AI is only called by the server.
+    (function () {
+      const box = document.getElementById("recommendations");
+      const csrf = document.querySelector("#recommendations-token input[name=csrfmiddlewaretoken]").value;
+
+      async function update(force, button) {
+        if (button) button.setAttribute("aria-busy", "true");
+        const body = new FormData();
+        body.append("csrfmiddlewaretoken", csrf);
+        if (force) body.append("force", "1");
+        try {
+          const response = await fetch(box.dataset.updateUrl, {
+            method: "POST", body, headers: { "X-Requested-With": "fetch" }, credentials: "same-origin",
+          });
+          if (!response.ok) throw new Error(response.status);
+          box.innerHTML = await response.text();
+        } catch (error) {
+          const waiting = box.querySelector("#updating p");
+          if (waiting) {
+            waiting.removeAttribute("aria-busy");
+            waiting.textContent = "Sorry, we couldn't get recommendations right now. Please reload the page in a minute.";
+          }
+          if (button) button.removeAttribute("aria-busy");
+        }
+      }
+
+      box.addEventListener("submit", (event) => {
+        if (!event.target.matches(".refresh-form")) return;
+        event.preventDefault();
+        update(true, event.submitter);
+      });
+      if (box.dataset.needsUpdate === "true") update(false);
+    })();
+  </script>
 {% endblock %}
