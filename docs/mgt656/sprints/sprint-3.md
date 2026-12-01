@@ -6,7 +6,7 @@
 ## Sprint goal
 
 Make the core job seeker loop work end to end on staging: find a startup job, save it, track the application, and get
-AI picks that open instantly. Start real job data, as Kyle suggested in his Sprint 1 feedback.
+AI picks that open instantly. Bring in real job data, as Kyle suggested in his Sprint 1 feedback.
 
 ## What shipped
 
@@ -22,9 +22,17 @@ AI picks that open instantly. Start real job data, as Kyle suggested in his Spri
 - **Home page shows the newest jobs:** logged-in users see the 5 newest jobs with links and a **See all jobs** button.
   Logged-out visitors get a short intro with **Log in** / **Sign up**
   ([#46](https://github.com/funky-lobsters/startup-job-tracker/issues/46), PR [#64](https://github.com/funky-lobsters/startup-job-tracker/pull/64)).
+- **Real startup jobs:** `python manage.py import_jobs` reads the public job feeds of startups whose careers page runs on
+  Greenhouse, Lever or Ashby (official feeds, no scraping), starting with 8 real startups: Ramp, Linear, Hex, Watershed,
+  Modal, Mercury, Faire and Outreach (283 jobs on the first run). It keeps only roles that fit MBA students, sorts them into
+  our role types, matches jobs by their posting link so re-running creates no duplicates, and marks jobs a company has
+  taken down as **closed**: they disappear from the site, and a saved one shows "No longer listed" in the tracker. This
+  answers Kyle's Sprint 1 question: we get the fields we need, can tell when a listing goes stale, and send students to
+  the original posting ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), PR [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
 - **Technical challenge, started and documented** in [`docs/mgt656/technical.md`](../technical.md): CI (tests + Gitleaks,
   merge blocked on failure), CD (staging deploys on merge, production promoted on purpose), a `/health/` page showing
-  the live commit and database status, and structured LLM output that drives the "For you" list.
+  the live commit and database status, structured LLM output that drives the "For you" list, and importing external
+  data (the real job import above).
 
 ## What works on staging now
 
@@ -32,6 +40,8 @@ Log in at [https://funky-lobsters-staging.onrender.com/login/](https://funky-lob
 - **Home:** the 5 newest jobs; click one for its detail page, or **See all jobs**.
 - **[Jobs](https://funky-lobsters-staging.onrender.com/jobs/):** every job, newest first, with filters by role type, location and company stage.
   **Save** a few jobs: the button turns into **Saved**.
+- **Real jobs:** filter **Jobs** by Product or Strategy to see real roles at Ramp, Mercury, Faire and the other startups;
+  **Apply** opens the company's own posting.
 - **[My Tracker](https://funky-lobsters-staging.onrender.com/tracker/):** your saved jobs on the board. Drag one to **Applied**, reload, and it stays there.
 - **[Companies](https://funky-lobsters-staging.onrender.com/companies/)** and each company's page with its jobs.
 - **[Profile](https://funky-lobsters-staging.onrender.com/profile/)** then **[For you](https://funky-lobsters-staging.onrender.com/recommendations/):** the first visit fills in after a few
@@ -46,6 +56,10 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
   browser at laptop and phone sizes found four layout problems (a stretched Remove button, the top menu cut off on
   phones, the fifth column cut off on smaller laptops, words breaking in card links). We now ask for a phone and a
   laptop check on every page that changes how things look.
+- **A second agent reviews before we merge, and it catches real bugs.** The first review of the real job import (PR #66)
+  asked for changes: "For you" could still show jobs that had closed, jobs didn't close if a startup moved to another job
+  board, and one company with a broken date in its feed could stop the whole import. All three were fixed with tests and
+  a second review approved it. None of them showed up in our own clicking around.
 - **Describing the experience, not the code.** For "For you" we didn't tell the agent how to cache anything. We said it
   should feel like YouTube or Instagram: saved picks at once, fresh ones in the background. The agent's first plan was
   only "save picks + a Refresh button"; we pushed back and asked for the background refresh, which it then built and
@@ -53,10 +67,10 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
 
 ## Backlog changes for next sprint
 
-- **Carried over: real job data.** Importing jobs from real company career pages
-  ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), part of [#30](https://github.com/funky-lobsters/startup-job-tracker/issues/30))
-  did not ship this sprint and moves to the Sprint 4 iteration. It is our first priority, since Kyle asked to try one
-  real source.
+- **More real data:** add more startups (for example from Yale's Crunchbase access, using `import_companies` with a
+  `careers_url` column), including VC firms, and refine the role-type rules (most imported roles are "Other" today).
+- **Keep it fresh automatically:** run `import_jobs` on a schedule instead of by hand (scheduled jobs are on Kyle's
+  technical-challenge list).
 - **Technical challenge for Sprint 4:** finish the items in `technical.md` and add code style checks and error tracking
   ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)), plus releasing to production by merging a PR
   ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
