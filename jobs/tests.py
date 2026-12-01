@@ -87,9 +87,9 @@ class JobListTests(TestCase):
         for i in range(5):
             make_job(f"Role {i}", company=f"Company {i}")
         self.client.force_login(self.user)
-        # Session + user + locations for the filter dropdown + one jobs query that also
-        # loads companies (no extra query per job).
-        with self.assertNumQueries(4):
+        # Session + user + locations for the filter dropdown + my saved job ids (#28) + one jobs
+        # query that also loads companies (no extra query per job).
+        with self.assertNumQueries(5):
             self.client.get(self.url)
 
 
@@ -348,3 +348,22 @@ class DemoJobsSeedTests(TestCase):
     def test_demo_jobs_load_even_without_grader_passwords(self):
         call_command("seed", stdout=StringIO(), stderr=StringIO())
         self.assertEqual(Job.objects.count(), 20)
+
+
+class FilterHeadingTests(TestCase):
+    """Wording fix flagged in the review of PR #57: "1 open role matches", "2 open roles match"."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="seeker@example.com", password=PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_one_match(self):
+        make_job("Product Manager")
+        response = self.client.get(reverse("jobs:list"), {"role": "product"})
+        self.assertContains(response, "1 open role matches your filters")
+
+    def test_several_matches(self):
+        make_job("Product Manager")
+        make_job("Product Lead")
+        response = self.client.get(reverse("jobs:list"), {"role": "product"})
+        self.assertContains(response, "2 open roles match your filters")

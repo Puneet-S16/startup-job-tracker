@@ -2,6 +2,8 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, render
 
+from tracker.models import SavedJob
+
 from .models import Company, Job
 
 
@@ -40,6 +42,8 @@ def job_list(request):
         "locations": locations,
         "selected": {"role": role, "location": location, "stage": stage},
         "filters_active": bool(role or location or stage),
+        # Which of these jobs I already saved, so their button says "Saved" instead of "Save" (issue #28).
+        "saved_job_ids": set(SavedJob.objects.filter(user=request.user).order_by().values_list("job_id", flat=True)),
     })
 
 

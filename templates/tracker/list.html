@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}My Tracker · Funky Lobsters{% endblock %}
+
+{% block content %}
+  <style>
+    /* Notion-style board: one column per status, side by side; scrolls sideways on phones. */
+    .board { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x mandatory; }
+    .column { flex: 1 1 0; min-width: 11rem; scroll-snap-align: start; background: var(--pico-card-sectioning-background-color);
+              border-radius: var(--pico-border-radius); padding: 0.75rem; min-height: 12rem; transition: outline-color .15s; }
+    .column.drop-target { outline: 2px dashed var(--pico-primary); outline-offset: 2px; }
+    .column > header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.75rem; }
+    .column > header h2 { font-size: 1rem; margin: 0; }
+    .column .count { font-size: 0.85rem; color: var(--pico-muted-color); }
+    .card { margin: 0 0 0.75rem; padding: 0.75rem; cursor: grab; }
+    .card.dragging { opacity: 0.5; }
+    .card strong { display: block; font-size: 0.95rem; line-height: 1.3; overflow-wrap: break-word; }
+    .card small { display: block; color: var(--pico-muted-color); }
+    .card form { margin: 0.5rem 0 0; }
+    .card select { padding: 0.25rem 0.5rem; font-size: 0.85rem; height: auto; margin: 0; }
+    .card .card-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; white-space: nowrap; margin-top: 0.5rem; font-size: 0.85rem; }
+    .card .card-actions form { margin: 0; }
+    .card .card-actions button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--pico-muted-color);
+                                 font-size: 0.85rem; text-decoration: underline; }
+    .empty-column { font-size: 0.85rem; color: var(--pico-muted-color); text-align: center; padding: 1rem 0; }
+    .js .move-button { display: none; }  /* with JavaScript, choosing a column in the menu moves the card straight away */
+    @media (min-width: 1024px) { .column { min-width: 0; } }  /* laptops: all five columns fit side by side */
+    @media (max-width: 576px) { .column { flex: 0 0 80vw; } }   /* phones: one column at a time, swipe sideways */
+  </style>
+
+  <hgroup>
+    <h1>My Tracker</h1>
+    <p>{{ saved_jobs|length }} saved job{{ saved_jobs|length|pluralize }}. Drag a card to another column, or use its menu, to update where you are.</p>
+  </hgroup>
+
+  {% if saved_jobs %}
+    <div class="board" id="tracker-board">
+      {% for value, label, items in columns %}
+        <section class="column" data-status="{{ value }}" id="column-{{ value }}" aria-label="{{ label }}">
+          <header>
+            <h2>{{ label }}</h2>
+            <span class="count">{{ items|length }}</span>
+          </header>
+          {% for saved in items %}
+            <article class="card" draggable="true" id="saved-{{ saved.pk }}"
+                     data-status-url="{% url 'tracker:status' saved.pk %}">
+              <strong><a href="{% url 'jobs:detail' saved.job.pk %}">{{ saved.job.title }}</a></strong>
+              <small><a href="{% url 'jobs:company_detail' saved.job.company.pk %}">{{ saved.job.company.name }}</a></small>
+              <small>Saved <time datetime="{{ saved.saved_at|date:'Y-m-d' }}">{{ saved.saved_at|date:"M j" }}</time></small>
+              <form method="post" action="{% url 'tracker:status' saved.pk %}" class="move-form">
+                {% csrf_token %}
+                <select name="status" aria-label="Move {{ saved.job.title }} to">
+                  {% for choice_value, choice_label in status_choices %}
+                    <option value="{{ choice_value }}"{% if saved.status == choice_value %} selected{% endif %}>{{ choice_label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="move-button">Move</button>
+              </form>
+              <div class="card-actions">
+                <a href="{{ saved.job.apply_url }}" target="_blank" rel="noopener noreferrer">View posting</a>
+                <form method="post" action="{% url 'tracker:remove' saved.pk %}">
+                  {% csrf_token %}
+                  <button type="submit">Remove</button>
+                </form>
+              </div>
+            </article>
+          {% empty %}
+            <p class="empty-column">Drop a job here</p>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <article id="empty-tracker">
+      <p>You haven't saved any jobs yet. <a href="{% url 'jobs:list' %}">Browse jobs</a> and click <strong>Save</strong> on the ones you like.</p>
+    </article>
+  {% endif %}
+
+  <script>
+    // Drag-and-drop between columns. Without JavaScript the menu + Move button still work.
+    (function () {
+      const board = document.getElementById("tracker-board");
+      if (!board) return;
+      document.documentElement.classList.add("js");
+      const csrf = board.querySelector("input[name=csrfmiddlewaretoken]").value;
+
+      function refreshColumn(column) {
+        const cards = column.querySelectorAll(".card");
+        column.querySelector(".count").textContent = cards.length;
+        let empty = column.querySelector(".empty-column");
+        if (cards.length && empty) empty.remove();
+        if (!cards.length && !empty) {
+          empty = document.createElement("p");
+          empty.className = "empty-column";
+          empty.textContent = "Drop a job here";
+          column.appendChild(empty);
+        }
+      }
+
+      async function moveCard(card, column) {
+        const from = card.closest(".column");
+        if (!column || from === column) return;
+        const status = column.dataset.status;
+        column.appendChild(card);
+        card.querySelector("select[name=status]").value = status;
+        refreshColumn(from); refreshColumn(column);
+        const body = new FormData();
+        body.append("status", status);
+        body.append("csrfmiddlewaretoken", csrf);
+        try {
+          const response = await fetch(card.dataset.statusUrl, {
+            method: "POST", body, headers: { "Accept": "application/json" }, credentials: "same-origin",
+          });
+          if (!response.ok) throw new Error(response.status);
+        } catch (error) {
+          window.location.reload();  // something went wrong: show what is really saved
+        }
+      }
+
+      let dragged = null;
+      board.addEventListener("dragstart", (e) => {
+        dragged = e.target.closest(".card");
+        if (!dragged) return;
+        dragged.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+      });
+      board.addEventListener("dragend", () => {
+        if (dragged) dragged.classList.remove("dragging");
+        board.querySelectorAll(".drop-target").forEach((c) => c.classList.remove("drop-target"));
+        dragged = null;
+      });
+      board.querySelectorAll(".column").forEach((column) => {
+        column.addEventListener("dragover", (e) => { if (dragged) { e.preventDefault(); column.classList.add("drop-target"); } });
+        column.addEventListener("dragleave", (e) => { if (!column.contains(e.relatedTarget)) column.classList.remove("drop-target"); });
+        column.addEventListener("drop", (e) => {
+          e.preventDefault();
+          column.classList.remove("drop-target");
+          if (dragged) moveCard(dragged, column);
+        });
+      });
+      // The "Move to" menu on each card (handy on phones): moves the card as soon as you pick a column.
+      board.addEventListener("change", (e) => {
+        if (e.target.name !== "status") return;
+        const card = e.target.closest(".card");
+        moveCard(card, board.querySelector(`.column[data-status="${e.target.value}"]`));
+      });
+    })();
+  </script>
+{% endblock %}

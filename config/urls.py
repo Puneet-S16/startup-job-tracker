@@ -15,5 +15,6 @@ urlpatterns = [
     path("", include("jobs.urls")),
     path("", include("profiles.urls")),
     path("", include("recommendations.urls")),
+    path("", include("tracker.urls")),
     path("", include("abtest.urls")),
 ]

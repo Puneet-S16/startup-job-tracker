@@ -6,6 +6,14 @@
   <title>{% block title %}Funky Lobsters{% endblock %}</title>
   <!-- Pico CSS: a minimal, mobile-friendly CSS framework loaded from a CDN. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    /* On narrow phones, let the top menu wrap onto a second line instead of running off the screen. */
+    nav, nav ul { flex-wrap: wrap; }
+    /* A row of buttons/links side by side (wraps on phones), e.g. Apply + Save, View posting + Remove. */
+    .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .button-row form { margin: 0; }
+    .button-row button, .button-row [role="button"] { width: auto; margin: 0; }
+  </style>
 </head>
 <body>
   <header class="container">
@@ -18,6 +26,7 @@
           <li><a href="{% url 'jobs:list' %}">Jobs</a></li>
           <li><a href="{% url 'jobs:company_list' %}">Companies</a></li>
           <li><a href="{% url 'recommendations:list' %}">For you</a></li>
+          <li><a href="{% url 'tracker:list' %}">My Tracker</a></li>
           <li><a href="{% url 'profiles:edit' %}">Profile</a></li>
           <li>
             <form method="post" action="{% url 'logout' %}" style="margin: 0;">
