@@ -2,7 +2,8 @@
 
 The CSV needs a header row with these columns (any order, any capitalisation, extra columns are ignored):
   name, website      required
-  description, location, stage   optional
+  description, location, stage, careers_url   optional (careers_url: the Greenhouse / Lever / Ashby
+                                               job board that `import_jobs` reads)
 
 How each row is handled:
 - Companies are matched by website. "https://www.acme.com/" and "http://acme.com" count as the same
@@ -35,8 +36,8 @@ from jobs.models import Company
 Stage = Company.Stage
 
 REQUIRED_COLUMNS = ["name", "website"]
-OPTIONAL_COLUMNS = ["description", "location", "stage"]
-COPIED_FIELDS = ["name", "description", "location", "stage", "website"]
+OPTIONAL_COLUMNS = ["description", "location", "stage", "careers_url"]
+COPIED_FIELDS = ["name", "description", "location", "stage", "website", "careers_url"]
 
 
 def normalise_website(url):
@@ -179,6 +180,12 @@ class Command(BaseCommand):
             if raw_stage and not stage:
                 notes.append(f"Note: row {row_number} ({name}): stage '{raw_stage}' not recognised, left blank.")
 
+            raw_careers = values.get("careers_url", "")
+            careers_url = clean_website(raw_careers) if raw_careers else ""
+            if careers_url is None:
+                notes.append(f"Note: row {row_number} ({name}): careers_url '{raw_careers}' is not a web address, left blank.")
+                careers_url = ""
+
             key = normalise_website(website)
             company = by_website.get(key)
             created = company is None
@@ -198,6 +205,7 @@ class Command(BaseCommand):
                 "location": values.get("location", ""),
                 "stage": stage,
                 "website": web_address,
+                "careers_url": careers_url,
             }
             if created:
                 company = Company()

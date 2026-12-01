@@ -195,6 +195,27 @@ points to. On your laptop that is the Neon **dev** database, so run it there fir
 - **Never commit real Crunchbase exports to git.** Keep them outside this folder (e.g. in Downloads) and
   pass the full path (git is also set to ignore `.csv` files outside `jobs/sample_data/`). Importing into staging or production is a separate step the team agrees on first.
 
+## Importing real jobs (Greenhouse, Lever, Ashby)
+
+```bash
+python manage.py import_companies jobs/data/startups.csv   # real startups + their careers pages
+python manage.py import_jobs                                # pull their open jobs
+```
+
+- **Where the jobs come from:** many startups list jobs on Greenhouse, Lever or Ashby, which publish each company's
+  open jobs as a free public feed (the same list their careers page shows). A company's board is set in its
+  **careers page** field, e.g. `https://jobs.ashbyhq.com/linear`: in the admin, or from a `careers_url` column in the
+  CSV. `jobs/data/startups.csv` is our hand-picked list of real startups (public information only).
+- **What gets imported:** by default only roles that fit MBA students (product, strategy, operations, VC / investing
+  and other business roles); engineering, design and research roles are skipped. `--all-roles` imports everything.
+- **Keeping it current:** run it again any time. Jobs are matched by their posting link, so nothing is duplicated;
+  jobs the company has taken down are marked **closed** and disappear from the site (a saved one shows
+  "No longer listed" in the tracker). Jobs added by hand or by the demo seed are never closed.
+- **Safe:** if one company's board can't be read, the rest still import and that company's jobs are left alone.
+  `--dry-run` shows what would change without saving; `--company "Ramp"` imports one company.
+- **Staging / production:** like `import_companies`, this writes to whichever database `DATABASE_URL` points to, so
+  importing into staging or production is a separate step the team agrees on first.
+
 ## Run the tests
 
 ```bash

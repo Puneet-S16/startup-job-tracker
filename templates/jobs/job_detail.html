@@ -38,8 +38,13 @@
     {% endif %}
 
     <footer>
-      <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
-      <small>Opens the original posting in a new tab.</small>
+      {% if job.is_open %}
+        <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
+        <small>Opens the original posting in a new tab.</small>
+      {% else %}
+        <p id="closed-notice"><strong>No longer listed.</strong> {{ job.company.name }} has taken this job off its careers page,
+          so it has probably closed. <a href="{% url 'jobs:list' %}">See open jobs</a></p>
+      {% endif %}
     </footer>
   </article>
 {% endblock %}

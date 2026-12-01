@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 
 from tracker.models import SavedJob
@@ -15,8 +15,8 @@ def job_list(request):
     (a job must match every chosen filter). An unknown value is ignored, so an old or
     mistyped link still shows jobs instead of an error. Logged-out visitors go to /login/.
     """
-    jobs = Job.objects.select_related("company")  # one query for jobs and their companies
-    locations = list(Job.objects.order_by("location").values_list("location", flat=True).distinct())
+    jobs = Job.objects.open().select_related("company")  # open jobs only; one query for jobs and their companies
+    locations = list(Job.objects.open().order_by("location").values_list("location", flat=True).distinct())
 
     role = request.GET.get("role", "")
     if role not in Job.RoleType.values:
@@ -49,7 +49,9 @@ def job_list(request):
 
 @login_required
 def job_detail(request, pk):
-    """Everything about one job. An unknown job id shows the normal "not found" page."""
+    """Everything about one job. An unknown job id shows the normal "not found" page.
+
+    Closed jobs (no longer on the company's careers page) still open, e.g. from a tracker, with a notice."""
     job = get_object_or_404(Job.objects.select_related("company"), pk=pk)
     return render(request, "jobs/job_detail.html", {"job": job})
 
@@ -57,7 +59,7 @@ def job_detail(request, pk):
 @login_required
 def company_list(request):
     """Every company, A to Z, with how many open jobs each has (counted in the same query)."""
-    companies = Company.objects.annotate(job_count=Count("jobs")).order_by("name")
+    companies = Company.objects.annotate(job_count=Count("jobs", filter=Q(jobs__is_open=True))).order_by("name")
     return render(request, "jobs/company_list.html", {"companies": companies})
 
 
@@ -66,5 +68,5 @@ def company_detail(request, pk):
     """One company: what it does, its stage, and all its open jobs (newest first).
     An unknown company id shows the normal "not found" page."""
     company = get_object_or_404(Company, pk=pk)
-    jobs = company.jobs.all()  # Job's default ordering is newest first
+    jobs = company.jobs.open()  # open jobs only; Job's default ordering is newest first
     return render(request, "jobs/company_detail.html", {"company": company, "jobs": jobs})

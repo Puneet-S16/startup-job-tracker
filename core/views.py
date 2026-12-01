@@ -20,7 +20,7 @@ def home(request):
     newest_jobs = []
     if request.user.is_authenticated:
         # Job's default ordering is newest first; select_related loads each company in the same query.
-        newest_jobs = Job.objects.select_related("company")[:HOME_JOB_COUNT]
+        newest_jobs = Job.objects.open().select_related("company")[:HOME_JOB_COUNT]
     return render(request, "core/home.html", {"newest_jobs": newest_jobs})
 
 

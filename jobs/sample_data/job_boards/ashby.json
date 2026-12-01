@@ -1,0 +1,8 @@
+{"jobs": [
+  {"id": "b-1", "title": "Chief of Staff (FAKE)", "jobUrl": "https://jobs.ashbyhq.com/acmefake/b-1",
+   "location": "Austin, TX", "isRemote": false, "isListed": true, "publishedAt": "2026-11-28T12:00:00.000+00:00", "department": "Operations"},
+  {"id": "b-2", "title": "Account Executive, Strategic (FAKE)", "jobUrl": "https://jobs.ashbyhq.com/acmefake/b-2",
+   "location": "", "isRemote": true, "isListed": true, "publishedAt": "2026-11-27T12:00:00Z"},
+  {"id": "b-3", "title": "Hidden Role (FAKE)", "jobUrl": "https://jobs.ashbyhq.com/acmefake/b-3",
+   "location": "Austin, TX", "isListed": false, "publishedAt": "2026-11-26T12:00:00Z"}
+]}

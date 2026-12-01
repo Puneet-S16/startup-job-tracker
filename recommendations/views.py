@@ -36,7 +36,7 @@ def load_inputs(user):
     profile = Profile.objects.filter(user=user).first()
     if profile is None or profile_is_empty(profile):
         return None, "needs_profile"
-    jobs = list(Job.objects.select_related("company")[: ai.MAX_JOBS_SENT])
+    jobs = list(Job.objects.open().select_related("company")[: ai.MAX_JOBS_SENT])
     if not jobs:
         return None, "no_jobs"
     return (profile, jobs, ai.build_messages(profile, jobs)), None
@@ -61,7 +61,9 @@ def build_context(user, ai_error=False):
     if saved is not None:
         context["has_picks"] = True
         context["picked_at"] = saved.updated_at
-        context["recommendations"] = [(item.job, item.reason) for item in saved.items.select_related("job__company")]
+        # Saved picks whose job has since closed (taken off the company's careers page, issue #34) are not shown.
+        picks = saved.items.filter(job__is_open=True).select_related("job__company")
+        context["recommendations"] = [(item.job, item.reason) for item in picks]
     context["needs_update"] = saved is None or saved.fingerprint != ai.fingerprint(messages)
     return context
 

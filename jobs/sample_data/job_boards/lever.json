@@ -1,0 +1,6 @@
+[
+  {"id": "aaa-1", "text": "Investment Associate (FAKE)", "hostedUrl": "https://jobs.lever.co/acmefake/aaa-1",
+   "createdAt": 1764000000000, "categories": {"location": "Boston, MA", "department": "Investing"}},
+  {"id": "aaa-2", "text": "Data Scientist (FAKE)", "hostedUrl": "https://jobs.lever.co/acmefake/aaa-2",
+   "createdAt": 1764000000000, "categories": {"location": "Boston, MA"}}
+]
