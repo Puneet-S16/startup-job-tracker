@@ -213,8 +213,9 @@ python manage.py import_jobs                                # pull their open jo
   "No longer listed" in the tracker). Jobs added by hand or by the demo seed are never closed.
 - **Safe:** if one company's board can't be read, the rest still import and that company's jobs are left alone.
   `--dry-run` shows what would change without saving; `--company "Ramp"` imports one company.
-- **Staging / production:** like `import_companies`, this writes to whichever database `DATABASE_URL` points to, so
-  importing into staging or production is a separate step the team agrees on first.
+- **Staging / production:** you don't need to run it there by hand. `seed` runs on every start on Render and also
+  imports the startups in `jobs/data/startups.csv` (turn off with `SEED_IMPORTS_REAL_JOBS=false` or `seed --skip-real-jobs`).
+  To add startups, add rows to that file in a PR.
 
 ## Run the tests
 
@@ -246,7 +247,8 @@ create a new key in that service (the old one stays in git history) and update i
 
 - **Staging** (Render, free plan): https://funky-lobsters-staging.onrender.com. Deploys automatically on every merge to `main`.
   Config is in `render.yaml`; secrets (`DATABASE_URL`, `SECRET_KEY`, grader passwords, `OPENROUTER_API_KEY`) live only in the Render dashboard.
-  Migrations and the seed command run automatically when the app starts.
+  Migrations and the seed command run automatically when the app starts. Seed also loads the real startups and imports
+  their jobs (`jobs/data/startups.csv`, see "Importing real jobs"); `real_jobs` on `/health/` shows how many are open.
 - **Production** (Render, free plan): https://funky-lobsters.onrender.com, with its **own** Neon database
   (separate from staging). It does **not** update on merge. To promote what's on staging:
   Render dashboard → **funky-lobsters** → **Manual Deploy** → **Deploy latest commit**.

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 User = get_user_model()
 ENV = {"GRADER_ADMIN_PASSWORD": "admin-test-pass-123", "GRADER_MEMBER_PASSWORD": "member-test-pass-456"}
@@ -55,3 +55,59 @@ class SeedCommandTests(TestCase):
         self.assertEqual(User.objects.count(), 0)
         self.assertIn("GRADER_ADMIN_PASSWORD is not set", err)
         self.assertIn("Seed complete", out)
+
+
+class SeedRealJobsTests(TestCase):
+    """Issue #67: seed also loads the real startups and imports their jobs, without ever breaking."""
+
+    CALL = "accounts.management.commands.seed.call_command"
+
+    def test_off_during_tests_by_default(self):
+        with patch(self.CALL) as fake:
+            run_seed()
+        fake.assert_not_called()
+
+    @override_settings(SEED_IMPORTS_REAL_JOBS=True)
+    @patch.dict(os.environ, ENV)
+    def test_loads_real_startups_then_imports_their_jobs(self):
+        with patch(self.CALL) as fake:
+            out, _ = run_seed()
+        commands = [call.args[0] for call in fake.call_args_list]
+        self.assertEqual(commands, ["import_companies", "import_jobs"])
+        self.assertTrue(str(fake.call_args_list[0].args[1]).endswith("jobs/data/startups.csv"))
+        self.assertIn("Seed complete", out)
+
+    @override_settings(SEED_IMPORTS_REAL_JOBS=True)
+    @patch.dict(os.environ, ENV)
+    def test_import_problem_is_only_a_warning_and_keeps_accounts(self):
+        with patch(self.CALL, side_effect=RuntimeError("network down")):
+            out, err = run_seed()
+        self.assertIn("Real job import skipped (RuntimeError: network down)", err)
+        self.assertIn("Seed complete", out)
+        self.assertEqual(User.objects.count(), 2)  # grader accounts were still saved
+
+    @override_settings(SEED_IMPORTS_REAL_JOBS=True)
+    def test_skip_real_jobs_option(self):
+        with patch(self.CALL) as fake:
+            call_command("seed", "--skip-real-jobs", stdout=StringIO(), stderr=StringIO())
+        fake.assert_not_called()
+
+    @override_settings(SEED_IMPORTS_REAL_JOBS=True)
+    @patch.dict(os.environ, ENV)
+    def test_end_to_end_with_fake_job_boards(self):
+        from datetime import date
+
+        from jobs.job_boards import Posting
+        from jobs.models import Company, Job
+
+        def fake_fetch(provider, board):
+            return [Posting(title="Product Manager", location="New York, NY",
+                            apply_url=f"https://example.com/{board}/pm", posted_date=date(2026, 11, 30))]
+
+        with patch("jobs.management.commands.import_jobs.fetch_jobs", side_effect=fake_fetch):
+            run_seed()
+            run_seed()  # twice: still no duplicates
+        real = Company.objects.exclude(careers_url="")
+        self.assertGreaterEqual(real.count(), 5)
+        self.assertEqual(Job.objects.filter(company__in=real).count(), real.count())  # one job each
+        self.assertTrue(Company.objects.filter(name="Ramp", careers_url="https://jobs.ashbyhq.com/ramp").exists())

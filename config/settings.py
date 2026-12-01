@@ -203,6 +203,11 @@ LOGGING = {
 # --- AI (OpenRouter) ---------------------------------------------------------------
 # Called only from the server (recommendations/ai.py). The key lives in an environment variable,
 # never in git. Without a key the recommendations page shows a friendly "try again later" message.
+# `manage.py seed` also loads the real startups in jobs/data/startups.csv and imports their jobs (issues #34, #67).
+# Render runs seed on every start, so staging and production stay up to date without anyone running it by hand.
+# Always off in tests, so tests never reach the real job boards.
+SEED_IMPORTS_REAL_JOBS = env_bool("SEED_IMPORTS_REAL_JOBS", default=True) and not TESTING
+
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 if TESTING:
     OPENROUTER_API_KEY = ""  # safety net: tests can never reach the real AI, even with a key in .env

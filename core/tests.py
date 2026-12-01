@@ -97,6 +97,17 @@ class HomeNewestJobsTests(TestCase):
             self.client.get(reverse("home"))
 
 
+class HealthRealJobsTests(TestCase):
+    def test_counts_only_open_imported_jobs(self):
+        company = Company.objects.create(name="Acme Fake")
+        common = {"company": company, "location": "NY", "posted_date": date(2026, 11, 30)}
+        Job.objects.create(title="Imported open", apply_url="https://x.example.com/1", source=Job.Source.ASHBY, **common)
+        Job.objects.create(title="Imported closed", apply_url="https://x.example.com/2", source=Job.Source.ASHBY,
+                           is_open=False, **common)
+        Job.objects.create(title="Demo", apply_url="https://x.example.com/3", **common)
+        self.assertEqual(self.client.get(reverse("health")).json()["real_jobs"], 1)
+
+
 class HealthPageTests(TestCase):
     """/health/ shows the running version and whether the database works (#43)."""
 
@@ -107,7 +118,7 @@ class HealthPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.json(),
-            {"status": "ok", "commit": "8610813", "service": "funky-lobsters", "database": "ok"},
+            {"status": "ok", "commit": "8610813", "service": "funky-lobsters", "database": "ok", "real_jobs": 0},
         )
 
     def test_unknown_commit_when_not_on_render(self):
@@ -130,10 +141,10 @@ class HealthPageTests(TestCase):
         self.assertNotIn("SECRETPASS", response.content.decode())
         self.assertNotIn("SECRETPASS", "\n".join(logs.output))
 
-    def test_public_and_reveals_only_four_fields(self):
+    def test_public_and_reveals_only_five_fields(self):
         response = self.client.get(reverse("health"))  # anonymous visitor, no login
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(set(response.json()), {"status", "commit", "service", "database"})
+        self.assertEqual(set(response.json()), {"status", "commit", "service", "database", "real_jobs"})
         self.assertIn("no-cache", response["Cache-Control"])
 
     def test_only_reads(self):
