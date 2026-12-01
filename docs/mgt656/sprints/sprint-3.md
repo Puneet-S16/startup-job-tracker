@@ -22,17 +22,16 @@ AI picks that open instantly. Bring in real job data, as Kyle suggested in his S
 - **Home page shows the newest jobs:** logged-in users see the 5 newest jobs with links and a **See all jobs** button.
   Logged-out visitors get a short intro with **Log in** / **Sign up**
   ([#46](https://github.com/funky-lobsters/startup-job-tracker/issues/46), PR [#64](https://github.com/funky-lobsters/startup-job-tracker/pull/64)).
-- **Real startup jobs:** `python manage.py import_jobs` reads the public job feeds of startups whose careers page runs on
-  Greenhouse, Lever or Ashby (official feeds, no scraping), starting with 8 real startups: Ramp, Linear, Hex, Watershed,
-  Modal, Mercury, Faire and Outreach (283 jobs on the first run). It keeps only roles that fit MBA students, sorts them into
-  our role types, matches jobs by their posting link so re-running creates no duplicates, and marks jobs a company has
-  taken down as **closed**: they disappear from the site, and a saved one shows "No longer listed" in the tracker. This
-  answers Kyle's Sprint 1 question: we get the fields we need, can tell when a listing goes stale, and send students to
-  the original posting ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), PR [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
+- **Real startup jobs:** `python manage.py import_jobs` reads the official public job feeds (Greenhouse, Lever, Ashby) of
+  8 real startups, including Ramp, Mercury and Faire (283 jobs on the first run). It keeps roles that fit MBA students,
+  creates no duplicates when re-run, and hides jobs a company has taken down. That answers Kyle's Sprint 1 question:
+  we get the fields we need, can tell when a listing goes stale, and link to the original posting
+  ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), PR [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
 - **Technical challenge, started and documented** in [`docs/mgt656/technical.md`](../technical.md): CI (tests + Gitleaks,
   merge blocked on failure), CD (staging deploys on merge, production promoted on purpose), a `/health/` page showing
   the live commit and database status, structured LLM output that drives the "For you" list, and importing external
-  data (the real job import above).
+  data (PRs [#47](https://github.com/funky-lobsters/startup-job-tracker/pull/47), [#48](https://github.com/funky-lobsters/startup-job-tracker/pull/48),
+  [#51](https://github.com/funky-lobsters/startup-job-tracker/pull/51), [#40](https://github.com/funky-lobsters/startup-job-tracker/pull/40), [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
 
 ## What works on staging now
 
@@ -59,11 +58,7 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
 - **A second agent reviews before we merge, and it catches real bugs.** The first review of the real job import (PR #66)
   asked for changes: "For you" could still show jobs that had closed, jobs didn't close if a startup moved to another job
   board, and one company with a broken date in its feed could stop the whole import. All three were fixed with tests and
-  a second review approved it. None of them showed up in our own clicking around.
-- **Describing the experience, not the code.** For "For you" we didn't tell the agent how to cache anything. We said it
-  should feel like YouTube or Instagram: saved picks at once, fresh ones in the background. The agent's first plan was
-  only "save picks + a Refresh button"; we pushed back and asked for the background refresh, which it then built and
-  tested without ever calling the real AI.
+  a second review approved it.
 
 ## Backlog changes for next sprint
 
