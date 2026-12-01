@@ -31,7 +31,8 @@ def health(request):
 
     Render sets RENDER_GIT_COMMIT (the full commit id) and RENDER_SERVICE_NAME on each deploy, so this
     shows whether staging and production run the same version. Returns 503 if the database is down.
-    It reveals no secrets: only the short commit id, the service name and "ok"/"error".
+    It reveals no secrets: only the short commit id, the service name, "ok"/"error", and `real_jobs`: how many
+    open jobs came from the real job import (issues #34, #67), to check the import is working without logging in.
     """
     commit = (os.environ.get("RENDER_GIT_COMMIT") or "unknown")[:7]
     service = os.environ.get("RENDER_SERVICE_NAME") or "local"
@@ -40,12 +41,15 @@ def health(request):
             cursor.execute("SELECT 1")
             cursor.fetchone()
         database = "ok"
+        real_jobs = Job.objects.open().exclude(source=Job.Source.MANUAL).count()
     except Exception as error:  # any database problem: report it, never crash
         # Log only the kind of error: the message could contain connection details.
         logger.warning("Health check: database unreachable (%s)", type(error).__name__)
         database = "error"
+        real_jobs = None
     healthy = database == "ok"
     return JsonResponse(
-        {"status": "ok" if healthy else "error", "commit": commit, "service": service, "database": database},
+        {"status": "ok" if healthy else "error", "commit": commit, "service": service, "database": database,
+         "real_jobs": real_jobs},
         status=200 if healthy else 503,
     )

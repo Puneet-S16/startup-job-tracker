@@ -1,4 +1,4 @@
-"""`python manage.py seed`: create the grader accounts (and, later, demo data).
+"""`python manage.py seed`: create the grader accounts, demo data, and the real startup jobs.
 
 Idempotent: safe to run any number of times. It never duplicates accounts; it just makes sure
 each grader account exists with the right password and permissions.
@@ -10,15 +10,25 @@ Passwords come from environment variables (never from the repo):
   GRADER_MEMBER_PASSWORD required to create/update the member account
 If a password is missing, that account is skipped with a warning (the command still succeeds,
 so a missing variable never stops the app from starting on Render).
+
+Real jobs (issue #67): after the accounts and demo data, it loads the real startups in jobs/data/startups.csv and
+runs `import_jobs` for them. Render runs seed on every start, so staging and production pick up new and closed jobs by
+themselves. A problem with the import is only a warning; it never stops seed or the site. Turn it off with
+`--skip-real-jobs` or SEED_IMPORTS_REAL_JOBS=false. It is always off in tests (no network).
 """
 
 import os
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from jobs.demo_data import load_demo_jobs
+
+REAL_STARTUPS_CSV = Path(settings.BASE_DIR) / "jobs" / "data" / "startups.csv"
 
 GRADER_ACCOUNTS = [
     # (label, email env var, default email, password env var, is admin)
@@ -28,10 +38,33 @@ GRADER_ACCOUNTS = [
 
 
 class Command(BaseCommand):
-    help = "Create or update the grader accounts (and demo data). Safe to run repeatedly."
+    help = "Create or update the grader accounts, demo data and real startup jobs. Safe to run repeatedly."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--skip-real-jobs", action="store_true",
+                            help="Don't load the real startups or import their jobs (no network needed).")
+
+    def handle(self, *args, **options):
+        self.create_accounts_and_demo_data()
+        if settings.SEED_IMPORTS_REAL_JOBS and not options["skip_real_jobs"]:
+            self.import_real_jobs()
+        self.stdout.write(self.style.SUCCESS("Seed complete."))
+
+    def import_real_jobs(self):
+        """Load the real startups and import their open jobs (issue #67).
+
+        Runs after the accounts and demo data are saved, outside their transaction, so a problem here can never undo
+        them. Any problem (network down, a job board failing, a bad file) is only a warning: seed runs every time the
+        app starts on Render, and the site must start anyway.
+        """
+        try:
+            call_command("import_companies", str(REAL_STARTUPS_CSV), stdout=self.stdout, stderr=self.stderr)
+            call_command("import_jobs", stdout=self.stdout, stderr=self.stderr)
+        except Exception as error:
+            self.stderr.write(self.style.WARNING(f"Real job import skipped ({type(error).__name__}: {error})."))
 
     @transaction.atomic
-    def handle(self, *args, **options):
+    def create_accounts_and_demo_data(self):
         User = get_user_model()
         for label, email_var, default_email, password_var, is_admin in GRADER_ACCOUNTS:
             email = (os.environ.get(email_var) or default_email).strip().lower()
@@ -55,5 +88,3 @@ class Command(BaseCommand):
         # Demo data: fake companies and jobs for the /jobs/ page (never duplicated on re-runs).
         companies_created, jobs_created = load_demo_jobs()
         self.stdout.write(f"Demo data: {companies_created} companies and {jobs_created} jobs added.")
-
-        self.stdout.write(self.style.SUCCESS("Seed complete."))

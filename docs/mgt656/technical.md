@@ -24,7 +24,8 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
 
 ### 3. Health check: which version is live, and is the database reachable?
 - **What:** a public `/health/` page returning JSON like
-  `{"status": "ok", "commit": "8610813", "service": "funky-lobsters", "database": "ok"}`.
+  `{"status": "ok", "commit": "8610813", "service": "funky-lobsters", "database": "ok", "real_jobs": 283}`
+  (`real_jobs`: open jobs from the real job import, item 5, so anyone can check the import worked without logging in).
   `commit` is the short id of the running code (from Render's `RENDER_GIT_COMMIT`; `unknown` locally), `service` is the
   Render service name (`local` locally). If the database can't be reached it answers **503** with `"database": "error"`
   instead of crashing (the app gives up connecting after 10 seconds rather than hanging), and logs only the kind of error
@@ -56,7 +57,11 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
   fields we need, can tell when a listing goes stale, and send students to the original posting.
 - **Files / PRs:** `jobs/job_boards.py`, `jobs/management/commands/import_jobs.py`, `jobs/data/startups.csv`,
   tests in `jobs/test_import_jobs.py` (saved sample feeds, never the real websites); issue #34.
-- **See it working:** log in on staging, open **Jobs**, and filter by Strategy or Product: real roles at real
+- **Runs by itself:** Render runs `manage.py seed` on every start, and seed now also loads `jobs/data/startups.csv` and
+  runs the import (issue #67), so staging picks up new and closed jobs on each deploy or wake-up, and production at its
+  next Manual Deploy. An import problem is only a warning and never stops the site from starting.
+- **See it working:** `real_jobs` on https://funky-lobsters-staging.onrender.com/health/ shows how many imported jobs are open.
+  Then log in on staging, open **Jobs**, and filter by Strategy or Product: real roles at real
   startups, each with an **Apply** button that opens the company's own posting.
 
 ## Testing strategy
