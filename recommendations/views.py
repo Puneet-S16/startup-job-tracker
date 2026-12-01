@@ -36,7 +36,7 @@ def load_inputs(user):
     profile = Profile.objects.filter(user=user).first()
     if profile is None or profile_is_empty(profile):
         return None, "needs_profile"
-    jobs = list(Job.objects.select_related("company")[: ai.MAX_JOBS_SENT])
+    jobs = list(Job.objects.open().select_related("company")[: ai.MAX_JOBS_SENT])
     if not jobs:
         return None, "no_jobs"
     return (profile, jobs, ai.build_messages(profile, jobs)), None

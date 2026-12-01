@@ -45,6 +45,20 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
   issues #29 and #32, PR #40.
 - **See it working:** log in on staging, fill in your profile, click **For you**.
 
+## Backend
+
+### 5. Importing external data: real startup jobs from Greenhouse, Lever and Ashby
+- **What:** `python manage.py import_jobs` reads the public job feeds of real startups (8 to start: Ramp, Linear,
+  Hex, Watershed, Modal, Mercury, Faire, Outreach) and keeps our job list in sync: new jobs are added, changed ones
+  updated (matched by posting link, so no duplicates), and jobs taken down are marked closed and hidden everywhere.
+  A keyword classifier keeps only business roles and sorts them into our role types. If one board fails, the others
+  still import and the failed company's jobs are left untouched. This answers Kyle's Sprint 1 question: we get the
+  fields we need, can tell when a listing goes stale, and send students to the original posting.
+- **Files / PRs:** `jobs/job_boards.py`, `jobs/management/commands/import_jobs.py`, `jobs/data/startups.csv`,
+  tests in `jobs/test_import_jobs.py` (saved sample feeds, never the real websites); issue #34.
+- **See it working:** log in on staging, open **Jobs**, and filter by Strategy or Product: real roles at real
+  startups, each with an **Apply** button that opens the company's own posting.
+
 ## Testing strategy
 
 - **Where:** Django's test runner (`python manage.py test`), run by CI on every pull request. Tests use a throwaway SQLite

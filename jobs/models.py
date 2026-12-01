@@ -15,6 +15,8 @@ class Company(models.Model):
     stage = models.CharField(max_length=20, choices=Stage.choices, blank=True)
     location = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)
+    # Public job board (Greenhouse, Lever or Ashby) that `manage.py import_jobs` reads, e.g. https://jobs.ashbyhq.com/linear
+    careers_url = models.URLField("careers page", max_length=500, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -24,8 +26,20 @@ class Company(models.Model):
         return self.name
 
 
+class JobQuerySet(models.QuerySet):
+    def open(self):
+        """Jobs still listed by the company. Imported jobs that disappear from the careers page are closed."""
+        return self.filter(is_open=True)
+
+
 class Job(models.Model):
-    """One open role at a company. `apply_url` points to the original posting."""
+    """One role at a company. `apply_url` points to the original posting."""
+
+    class Source(models.TextChoices):
+        MANUAL = "", "Added by hand / demo data"
+        GREENHOUSE = "greenhouse", "Greenhouse"
+        LEVER = "lever", "Lever"
+        ASHBY = "ashby", "Ashby"
 
     class RoleType(models.TextChoices):
         PRODUCT = "product", "Product"
@@ -40,13 +54,16 @@ class Job(models.Model):
     role_type = models.CharField(max_length=20, choices=RoleType.choices, default=RoleType.OTHER)
     posted_date = models.DateField()
     apply_url = models.URLField(max_length=500)
+    # Set by `manage.py import_jobs` (issue #34). Imported jobs are matched by apply_url, so a company can list
+    # the same title twice (e.g. one per city); that's why there is no longer a unique (company, title) rule.
+    source = models.CharField(max_length=20, choices=Source.choices, blank=True, default=Source.MANUAL)
+    is_open = models.BooleanField(default=True, db_index=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True, help_text="Last time the import saw it on the careers page.")
+
+    objects = JobQuerySet.as_manager()
 
     class Meta:
         ordering = ["-posted_date", "-id"]  # newest first
-        constraints = [
-            # Lets the seed command (and later imports) avoid creating the same job twice.
-            models.UniqueConstraint(fields=["company", "title"], name="unique_job_title_per_company"),
-        ]
 
     def __str__(self):
         return f"{self.title} at {self.company}"
