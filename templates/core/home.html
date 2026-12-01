@@ -1,17 +1,38 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h1>Startup &amp; VC Job Tracker</h1>
-  <p>Track opportunities, list candidates and match talent with early-stage teams.</p>
+  <hgroup>
+    <h1>Startup &amp; VC Job Tracker</h1>
+    <p>Startup and VC jobs for MBA students, all in one place.</p>
+  </hgroup>
 
   {% if user.is_authenticated %}
-    <article>
-      <p id="login-status">You are logged in as <strong>{{ user.email }}</strong>.</p>
-    </article>
+    <section id="newest-jobs">
+      <h2>Newest jobs</h2>
+      {% if newest_jobs %}
+        {% for job in newest_jobs %}
+          <article class="job">
+            <a href="{% url 'jobs:detail' job.pk %}"><strong>{{ job.title }}</strong></a><br>
+            <small>{{ job.company.name }} · {{ job.location }}</small>
+          </article>
+        {% endfor %}
+        <p><a href="{% url 'jobs:list' %}" role="button" class="secondary">See all jobs</a></p>
+      {% else %}
+        <article>
+          <p id="empty-state">No jobs yet. Check back soon.</p>
+        </article>
+      {% endif %}
+    </section>
+    <p id="login-status"><small>You are logged in as <strong>{{ user.email }}</strong>.</small></p>
   {% else %}
-    <article>
-      <p id="login-status">You are not logged in.</p>
-      <a href="{% url 'login' %}">Log in</a> or <a href="{% url 'signup' %}">create an account</a>.
+    <article id="intro">
+      <p>We collect open roles at early-stage startups and VC firms, so you don't have to check dozens of
+        career pages. Save the jobs you like, track your applications, and get AI picks matched to your profile.</p>
+      <p id="login-status"><small>You are not logged in.</small></p>
+      <div class="button-row">
+        <a href="{% url 'login' %}" role="button">Log in</a>
+        <a href="{% url 'signup' %}" role="button" class="secondary">Sign up</a>
+      </div>
     </article>
   {% endif %}
 {% endblock %}

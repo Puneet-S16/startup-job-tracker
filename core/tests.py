@@ -1,10 +1,13 @@
 import os
+from datetime import date, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.db import OperationalError
 from django.test import TestCase
 from django.urls import reverse
+
+from jobs.models import Company, Job
 
 
 class HomePageTests(TestCase):
@@ -24,6 +27,74 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, 'name="viewport"')
         self.assertContains(response, "pico")
+
+
+class HomeNewestJobsTests(TestCase):
+    """Issue #46: the home page shows the 5 newest jobs to logged-in users."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(email="seeker@example.com", password="s3cure-pass-123")
+        self.company = Company.objects.create(name="Lanternfish Labs", stage=Company.Stage.SEED)
+
+    def make_jobs(self, count):
+        # Job 1 is the oldest; job <count> is the newest.
+        return [
+            Job.objects.create(
+                company=self.company,
+                title=f"Role {i}",
+                location=f"City {i}",
+                posted_date=date(2026, 11, 1) + timedelta(days=i),
+                apply_url=f"https://lanternfish-labs.example.com/careers/{i}",
+            )
+            for i in range(1, count + 1)
+        ]
+
+    def test_logged_in_user_sees_the_5_newest_jobs_newest_first(self):
+        jobs = self.make_jobs(7)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("home"))
+        shown = list(response.context["newest_jobs"])
+        self.assertEqual([job.title for job in shown], ["Role 7", "Role 6", "Role 5", "Role 4", "Role 3"])
+        self.assertNotContains(response, "Role 2<")
+        self.assertNotContains(response, "Role 1<")
+
+    def test_each_job_shows_title_company_location_and_links_to_it(self):
+        job = self.make_jobs(1)[0]
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("home"))
+        self.assertContains(
+            response, f'<a href="{reverse("jobs:detail", args=[job.pk])}"><strong>Role 1</strong></a>', html=True
+        )
+        self.assertContains(response, "Lanternfish Labs · City 1")
+
+    def test_see_all_jobs_link(self):
+        self.make_jobs(1)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, f'href="{reverse("jobs:list")}" role="button"')
+        self.assertContains(response, "See all jobs")
+
+    def test_empty_state(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "No jobs yet")
+        self.assertNotContains(response, 'class="job"')
+        self.assertNotContains(response, "See all jobs")
+
+    def test_logged_out_visitor_sees_intro_with_buttons_not_jobs(self):
+        self.make_jobs(3)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, 'id="intro"')
+        self.assertContains(response, f'<a href="{reverse("login")}" role="button">Log in</a>', html=True)
+        self.assertContains(response, f'<a href="{reverse("signup")}" role="button" class="secondary">Sign up</a>', html=True)
+        self.assertNotContains(response, "Newest jobs")
+        self.assertNotContains(response, "Role 3")
+
+    def test_uses_a_fixed_number_of_queries(self):
+        self.make_jobs(5)
+        self.client.force_login(self.user)
+        with self.assertNumQueries(3):  # session + user + one query for jobs with their companies
+            self.client.get(reverse("home"))
 
 
 class HealthPageTests(TestCase):

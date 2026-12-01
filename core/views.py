@@ -7,12 +7,21 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from jobs.models import Job
+
 logger = logging.getLogger(__name__)
 
 
+HOME_JOB_COUNT = 5
+
+
 def home(request):
-    """Home page. The template shows whether the visitor is logged in."""
-    return render(request, "core/home.html")
+    """Home page: logged-in users see the newest jobs; logged-out visitors see an intro with Log in / Sign up."""
+    newest_jobs = []
+    if request.user.is_authenticated:
+        # Job's default ordering is newest first; select_related loads each company in the same query.
+        newest_jobs = Job.objects.select_related("company")[:HOME_JOB_COUNT]
+    return render(request, "core/home.html", {"newest_jobs": newest_jobs})
 
 
 @never_cache
