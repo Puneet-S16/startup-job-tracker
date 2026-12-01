@@ -27,6 +27,8 @@ AI picks that open instantly. Bring in real job data, as Kyle suggested in his S
   creates no duplicates when re-run, and hides jobs a company has taken down. That answers Kyle's Sprint 1 question:
   we get the fields we need, can tell when a listing goes stale, and link to the original posting
   ([#34](https://github.com/funky-lobsters/startup-job-tracker/issues/34), PR [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
+  Staging loads them by itself: `seed` runs the import on every start, and `/health/` shows the count
+  ([#67](https://github.com/funky-lobsters/startup-job-tracker/issues/67), PR [#68](https://github.com/funky-lobsters/startup-job-tracker/pull/68)).
 - **Technical challenge, started and documented** in [`docs/mgt656/technical.md`](../technical.md): CI (tests + Gitleaks,
   merge blocked on failure), CD (staging deploys on merge, production promoted on purpose), a `/health/` page showing
   the live commit and database status, structured LLM output that drives the "For you" list, and importing external
@@ -39,7 +41,8 @@ Log in at [https://funky-lobsters-staging.onrender.com/login/](https://funky-lob
 - **Home:** the 5 newest jobs; click one for its detail page, or **See all jobs**.
 - **[Jobs](https://funky-lobsters-staging.onrender.com/jobs/):** every job, newest first, with filters by role type, location and company stage.
   **Save** a few jobs: the button turns into **Saved**.
-- **Real jobs:** filter **Jobs** by Product or Strategy to see real roles at Ramp, Mercury, Faire and the other startups;
+- **Real jobs:** `real_jobs` on [`/health/`](https://funky-lobsters-staging.onrender.com/health/) shows how many are loaded (no login needed);
+  filter **Jobs** by Product or Strategy to see real roles at Ramp, Mercury, Faire and the other startups;
   **Apply** opens the company's own posting.
 - **[My Tracker](https://funky-lobsters-staging.onrender.com/tracker/):** your saved jobs on the board. Drag one to **Applied**, reload, and it stays there.
 - **[Companies](https://funky-lobsters-staging.onrender.com/companies/)** and each company's page with its jobs.
@@ -64,8 +67,9 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
 
 - **More real data:** add more startups (for example from Yale's Crunchbase access, using `import_companies` with a
   `careers_url` column), including VC firms, and refine the role-type rules (most imported roles are "Other" today).
-- **Keep it fresh automatically:** run `import_jobs` on a schedule instead of by hand (scheduled jobs are on Kyle's
-  technical-challenge list).
+- **Keep it fresh on a schedule:** run `import_jobs` daily, not only when the app restarts (scheduled jobs are on Kyle's
+  technical-challenge list), and give the import a time limit before production is promoted
+  ([#69](https://github.com/funky-lobsters/startup-job-tracker/issues/69)).
 - **Technical challenge for Sprint 4:** finish the items in `technical.md` and add code style checks and error tracking
   ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)), plus releasing to production by merging a PR
   ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
