@@ -1,0 +1,52 @@
+{# The part of "For you" that the background update replaces. Used by list.html and by the update view. #}
+{% if needs_profile %}
+  <article id="needs-profile">
+    <p>Fill in your profile first, so we know what you are looking for.</p>
+    <a href="{% url 'profiles:edit' %}" role="button">Fill in my profile</a>
+  </article>
+{% elif no_jobs %}
+  <article id="no-jobs">
+    <p>No jobs yet. Check back once jobs have been added.</p>
+  </article>
+{% else %}
+  {% if ai_error %}
+    <article id="ai-error">
+      <p>Sorry, we couldn't get recommendations right now. Please try again in a minute,
+        or <a href="{% url 'jobs:list' %}">browse all jobs</a>.{% if recommendations %} Below are your last picks.{% endif %}</p>
+    </article>
+  {% elif needs_update %}
+    <article id="updating">
+      <p aria-busy="true">{% if has_picks %}Updating your picks for your latest profile and jobs…{% else %}Finding jobs that fit your profile… this takes a few seconds the first time.{% endif %}</p>
+    </article>
+  {% endif %}
+
+  {% if recommendations %}
+    {% for job, reason in recommendations %}
+      <article class="recommendation">
+        <header>
+          <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>
+          <small>{{ job.company.name }} · {{ job.location }} · {{ job.get_role_type_display }}</small>
+        </header>
+        <p>{{ reason }}</p>
+        <footer>
+          <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
+        </footer>
+      </article>
+    {% endfor %}
+  {% elif has_picks and not needs_update and not ai_error %}
+    <article id="no-matches">
+      <p>The AI didn't find a good match among the current jobs.
+        <a href="{% url 'profiles:edit' %}">Update your profile</a> or <a href="{% url 'jobs:list' %}">browse all jobs</a>.</p>
+    </article>
+  {% endif %}
+
+  {% if has_picks %}
+    <form method="post" action="{% url 'recommendations:update' %}" class="refresh-form">
+      {% csrf_token %}
+      <input type="hidden" name="force" value="1">
+      <small>Picked by our AI on {{ picked_at|date:"M j, g:i A" }}.
+        Not quite right? <a href="{% url 'profiles:edit' %}">Update your profile</a> or</small>
+      <button type="submit" class="secondary outline">Refresh picks</button>
+    </form>
+  {% endif %}
+{% endif %}

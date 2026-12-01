@@ -12,6 +12,7 @@ Any problem (no API key, network error, timeout, bad JSON) raises AIError, and t
 friendly message instead of crashing. Tests replace `call_openrouter` with a fake: they never call the real AI.
 """
 
+import hashlib
 import json
 import logging
 import urllib.error
@@ -91,6 +92,12 @@ def build_messages(profile, jobs):
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}]
 
 
+def fingerprint(messages):
+    """A short code that changes whenever what we would send the AI changes (profile, jobs or model)."""
+    payload = json.dumps({"model": settings.OPENROUTER_MODEL, "messages": messages}, sort_keys=True)
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
 def call_openrouter(messages):
     """Send the messages to OpenRouter and return the model's reply text. Raises AIError on any failure."""
     if not settings.OPENROUTER_API_KEY:
@@ -146,12 +153,3 @@ def parse_recommendations(reply_text, jobs):
         if len(results) == MAX_RECOMMENDATIONS:
             break
     return results
-
-
-def recommend_jobs(profile, jobs):
-    """Ask the AI for up to 5 jobs that fit this profile. Returns [(job, reason), ...]; raises AIError."""
-    jobs = list(jobs[:MAX_JOBS_SENT])
-    if not jobs:
-        return []
-    reply_text = call_openrouter(build_messages(profile, jobs))
-    return parse_recommendations(reply_text, jobs)
