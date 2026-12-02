@@ -1,51 +1,71 @@
 {% extends "base.html" %}
+{% load prospect %}
 
 {% block title %}{{ job.title }} at {{ job.company.name }} · Prospect{% endblock %}
 
-{% block content %}
-  <p><a href="{% url 'jobs:list' %}">&larr; All jobs</a></p>
+{% comment %}
+  Job page (issue #77), design 2a: a banner in the company's house colour, then the job on the left and an action card
+  on the right that stays on screen while you scroll. On phones and tablets the card's buttons move to a bar fixed
+  above the tab bar.
+{% endcomment %}
 
-  <article class="job-detail">
-    <header class="with-logo tinted" style="--tint: {{ job.company.tint }}">
-      {% include "includes/logo.html" with company=job.company size=64 %}
-      <hgroup>
-        <h1>{{ job.title }}</h1>
-        <p class="company-name"><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></p>
-      </hgroup>
+{% block content %}
+  <article class="job-page">
+    <header class="job-banner tinted" style="--tint: {{ job.company.tint }}">
+      <div class="job-banner-top">
+        <a class="banner-link" href="{% url 'jobs:list' %}">&larr; All jobs</a>
+        {% if job.company.website %}
+          <a class="banner-link" href="{{ job.company.website }}" target="_blank" rel="noopener noreferrer">{{ job.company.domain }} {% icon "out" 16 %}<span class="visually-hidden"> (company website, opens in a new tab)</span></a>
+        {% endif %}
+      </div>
+      <div class="job-banner-company">
+        {% include "includes/logo.html" with company=job.company size=104 %}
+        <div>
+          <p class="company-name"><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></p>
+          {% if banner_meta %}<p class="banner-meta">{% for part in banner_meta %}{{ part }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+        </div>
+      </div>
     </header>
 
-    <dl>
-      <dt><strong>Location</strong></dt>
-      <dd>{{ job.location }}</dd>
+    <div class="job-body">
+      <div class="job-main">
+        <h1>{{ job.title }}</h1>
+        <div class="tags job-tags">
+          <span class="tag tag-outline">{{ job.get_role_type_display }}</span>
+          <span class="tag tag-outline">{{ job.location }}</span>
+          <span class="tag tag-outline">{{ job.company.get_stage_display|default:"Stage: Not listed" }}</span>
+        </div>
+        <p class="job-posted">Posted <time datetime="{{ job.posted_date|date:'Y-m-d' }}">{{ job.posted_date|posted_ago }}</time> · {{ job.posted_date|date:"M j, Y" }}</p>
 
-      <dt><strong>Role type</strong></dt>
-      <dd>{{ job.get_role_type_display }}</dd>
-
-      <dt><strong>Company stage</strong></dt>
-      <dd>{{ job.company.get_stage_display|default:"Not listed" }}</dd>
-
-      <dt><strong>Date posted</strong></dt>
-      <dd><time datetime="{{ job.posted_date|date:'Y-m-d' }}">{{ job.posted_date|date:"M j, Y" }}</time></dd>
-    </dl>
-
-    {% if job.company.description or job.company.website %}
-      <section class="company-about">
-        <h2>About {{ job.company.name }}</h2>
-        {% if job.company.description %}<p>{{ job.company.description|linebreaksbr }}</p>{% endif %}
-        {% if job.company.website %}
-          <p><a href="{{ job.company.website }}" target="_blank" rel="noopener noreferrer">Company website</a></p>
+        {% if not job.is_open %}
+          <p id="closed-notice" class="closed-notice"><strong>No longer listed.</strong> {{ job.company.name }} has taken this job off its careers page,
+            so it has probably closed. <a class="link-accent" href="{% url 'jobs:list' %}">See open jobs</a></p>
         {% endif %}
-      </section>
-    {% endif %}
 
-    <footer>
-      {% if job.is_open %}
-        <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
-        <small>Opens the original posting in a new tab.</small>
-      {% else %}
-        <p id="closed-notice"><strong>No longer listed.</strong> {{ job.company.name }} has taken this job off its careers page,
-          so it has probably closed. <a href="{% url 'jobs:list' %}">See open jobs</a></p>
-      {% endif %}
-    </footer>
+        <section class="job-about">
+          <h2>About the job</h2>
+          <p>{{ job.company.name }} is hiring a <strong>{{ job.title }}</strong> ({{ job.get_role_type_display }}) in {{ job.location }}.
+            {% if job.is_open %}The full description, requirements and application form are on {{ job.company.name }}&rsquo;s own careers site:
+            use <strong>Apply on company site</strong>.{% endif %}</p>
+          <p>More about the company: <a class="link-accent" href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}&rsquo;s page on Prospect</a>, with all its open jobs.</p>
+        </section>
+      </div>
+
+      <aside class="job-actions" aria-label="Apply or save">
+        {% if job.is_open %}
+          <a class="button-primary apply-button" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site {% icon "out" 18 %}</a>
+        {% endif %}
+        {% include "includes/save_job_button.html" with job=job %}
+        <p class="job-actions-help">Saved jobs go to your <a class="link-accent" href="{% url 'tracker:list' %}">tracker</a>, so you can move them to Applied once you&rsquo;ve sent it.</p>
+      </aside>
+    </div>
+
+    {% if job.is_open %}
+      {# Phones and tablets: Save and Apply stay in reach, fixed just above the tab bar. #}
+      <div class="job-bar">
+        {% include "includes/save_button.html" with job=job %}
+        <a class="button-primary" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site</a>
+      </div>
+    {% endif %}
   </article>
 {% endblock %}

@@ -811,3 +811,94 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
 /* With five Role chips the groups wrap onto two lines, where the 1px dividers would sit alone; spacing separates them instead. */
 .filter-groups .filter-divider { display: none; }
 .filter-groups { column-gap: 22px; }
+
+/* ---- 13. Job page (issue #77) ---------------------------------------------------------------------- */
+/* Outline button (e.g. "Save job"): white with a grey border; full width inside the action card. */
+.button-outline, button.button-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 13px 16px;
+  background: var(--p-white);
+  color: var(--p-ink);
+  border: 1px solid var(--p-border-strong);
+  border-radius: var(--p-radius);
+  font: 600 15px/1.2 var(--p-font);
+  text-decoration: none;
+}
+.button-outline:hover { background: var(--p-well); color: var(--p-ink); border-color: var(--p-border-strong); }
+.button-outline.is-saved, .button-outline.is-saved:hover { background: var(--p-blue); border-color: var(--p-blue); color: var(--p-white); }
+
+/* Banner in the company's house colour. */
+.job-banner { display: flex; flex-direction: column; gap: 56px; margin: 0; padding: 28px 32px; border-radius: 28px; }
+.job-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.banner-link { display: inline-flex; align-items: center; gap: 6px; font: 500 14px var(--p-font); color: var(--p-ink); text-decoration: none; }
+.banner-link:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--p-ink); }
+.job-banner-company { display: flex; align-items: center; gap: 24px; }
+.job-banner-company .logo-tile { border-radius: 26px; }
+.job-banner .company-name { margin: 0 0 4px; font: 700 30px/1.1 var(--p-font-display); letter-spacing: -0.03em; }
+.job-banner .company-name a { color: var(--p-ink); text-decoration: none; }
+.job-banner .company-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.banner-meta { margin: 0; font-size: 16px; line-height: 1.45; color: var(--p-ink); }
+
+/* Body: the job on the left, the action card on the right (sticky, so Apply stays in reach while scrolling). */
+.job-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; padding: 36px 24px 0; }
+.job-main h1 { margin: 0 0 16px; font-size: 56px; line-height: 0.98; letter-spacing: -0.045em; }
+.job-tags { margin-bottom: 10px; }
+.job-posted { margin: 0 0 32px; font-size: 14px; color: var(--p-grey); }
+.job-about { max-width: 640px; }
+.job-about h2 { margin: 0 0 12px; font-size: 28px; line-height: 1; letter-spacing: -0.03em; }
+.job-about p { font-size: 17px; line-height: 1.65; }
+.closed-notice { margin: 0 0 28px; padding: 14px 16px; background: var(--p-well); border: 1px solid var(--p-border); border-radius: var(--p-radius); }
+.job-actions {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+}
+.apply-button { width: 100%; padding: 14px 16px; }
+.job-actions-help { margin: 0; font-size: 13px; line-height: 1.5; color: var(--p-grey); }
+.job-bar { display: none; }
+
+/* Phones and tablets (tab bar visible): one column; the card's buttons move to a bar fixed above the tab bar. */
+@media (max-width: 1023px) {
+  .job-body { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 4px 0; }
+  .job-actions { position: static; padding: 0; border: 0; }
+  .job-actions .apply-button, .job-actions .save-form, .job-actions > .button-outline { display: none; }
+  .job-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--p-tabbar-height);
+    z-index: 40;
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--p-white);
+    border-top: 1px solid var(--p-border);
+  }
+  .job-bar .save-icon { width: 52px; height: 50px; border-radius: 12px; }
+  .job-bar .button-primary { flex: 1; border-radius: 12px; padding: 14px 16px; }
+  .job-page { padding-bottom: 76px; }  /* room for the bar */
+}
+@media (max-width: 640px) {
+  .job-banner { gap: 28px; padding: 20px; border-radius: 24px; }
+  .job-banner-company { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .job-banner-company .logo-tile { --size: 64px; border-radius: 18px; }
+  .job-banner .company-name { font-size: 24px; }
+  .banner-meta { font-size: 15px; }
+  .job-main h1 { font-size: 32px; line-height: 1.02; }
+  .job-about h2 { font-size: 24px; }
+  .job-about p { font-size: 16px; }
+}
+
+/* The job page is one white panel (radius 20px, 1px border) on laptops; on phones the banner card sits on the page itself. */
+.job-page { margin: 0; padding: 12px 12px 56px; border: 1px solid var(--p-border); border-radius: 20px; box-shadow: none; }
+@media (max-width: 1023px) { .job-page { padding: 0 0 88px; border: 0; border-radius: 0; background: none; } }

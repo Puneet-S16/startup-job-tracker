@@ -71,7 +71,14 @@ def job_detail(request, pk):
 
     Closed jobs (no longer on the company's careers page) still open, e.g. from a tracker, with a notice."""
     job = get_object_or_404(Job.objects.select_related("company"), pk=pk)
-    return render(request, "jobs/job_detail.html", {"job": job})
+    company = job.company
+    # The banner's "Description · Stage · Location" line (#77); parts the company doesn't have are left out.
+    banner_meta = [part for part in (company.description, company.get_stage_display(), company.location) if part]
+    return render(request, "jobs/job_detail.html", {
+        "job": job,
+        "banner_meta": banner_meta,
+        "saved_job_ids": saved_job_ids(request.user),
+    })
 
 
 def company_list(request):
