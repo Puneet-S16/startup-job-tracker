@@ -67,11 +67,7 @@
       {% endblock %}
     </main>
 
-    <nav class="tabbar" aria-label="Main menu">
-      {% for section, label, url_name in nav_items %}
-        <a href="{% url url_name %}"{% if nav_section == section %} aria-current="page"{% endif %}>{% icon section 22 %}<span>{{ label }}</span></a>
-      {% endfor %}
-    </nav>
+    {% include "includes/tabbar.html" %}
   </div>
   {% endblock %}
 </body>

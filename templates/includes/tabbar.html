@@ -1,0 +1,6 @@
+{% load prospect %}{# Phones and tablets: the five main pages, fixed to the bottom of the screen (issue #70). #}
+<nav class="tabbar" aria-label="Main menu">
+  {% for section, label, url_name in nav_items %}
+    <a href="{% url url_name %}"{% if nav_section == section %} aria-current="page"{% endif %}>{% icon section 22 %}<span>{{ label }}</span></a>
+  {% endfor %}
+</nav>
