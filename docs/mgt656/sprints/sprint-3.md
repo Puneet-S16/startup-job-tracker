@@ -6,10 +6,16 @@
 ## Sprint goal
 
 Make the core job seeker loop work end to end on staging: find a startup job, save it, track the application, and get
-AI picks that open instantly. Bring in real job data, as Kyle suggested in his Sprint 1 feedback.
+AI picks that open instantly. Bring in real job data, as Kyle suggested in his Sprint 1 feedback, and give the app a
+real design.
 
 ## What shipped
 
+- **A new look, "Prospect":** one theme for the whole site (fonts, colours, a sidebar on laptops and a tab bar on phones),
+  company logos with colours picked automatically from each logo, and redesigned home, job list, job and company
+  pages. The job list gets keyword search and multi-pick Role and Stage filters, and jobs and companies can now be
+  browsed **without logging in**. The graded A/B page got its own plain layout first, so the redesign can't change it
+  (issues [#70](https://github.com/funky-lobsters/startup-job-tracker/issues/70) to [#79](https://github.com/funky-lobsters/startup-job-tracker/issues/79), PRs [#80](https://github.com/funky-lobsters/startup-job-tracker/pull/80) to [#89](https://github.com/funky-lobsters/startup-job-tracker/pull/89)).
 - **Application tracker:** a **Save** button on every job, and **My Tracker** (`/tracker/`), a Notion-style board with
   one column per status (Saved → Applied → Interviewing → Offer → Rejected). Cards are dragged between columns on a
   laptop or moved with a menu on a phone. Each user only sees their own saved jobs. Also fixes the "1 open role match"
@@ -19,8 +25,7 @@ AI picks that open instantly. Bring in real job data, as Kyle suggested in his S
   changes, the old picks stay on screen while fresh ones load in the background, and **Refresh picks** asks the AI again
   on purpose. If the AI fails, the last picks stay visible with a friendly message
   ([#62](https://github.com/funky-lobsters/startup-job-tracker/issues/62), PR [#63](https://github.com/funky-lobsters/startup-job-tracker/pull/63)).
-- **Home page shows the newest jobs:** logged-in users see the 5 newest jobs with links and a **See all jobs** button.
-  Logged-out visitors get a short intro with **Log in** / **Sign up**
+- **Home page shows the newest jobs** with links and a **See all jobs** button (now part of the redesigned home page)
   ([#46](https://github.com/funky-lobsters/startup-job-tracker/issues/46), PR [#64](https://github.com/funky-lobsters/startup-job-tracker/pull/64)).
 - **Real startup jobs:** `python manage.py import_jobs` reads the official public job feeds (Greenhouse, Lever, Ashby) of
   8 real startups, including Ramp, Mercury and Faire (283 jobs on the first run). It keeps roles that fit MBA students,
@@ -37,18 +42,20 @@ AI picks that open instantly. Bring in real job data, as Kyle suggested in his S
 
 ## What works on staging now
 
-Log in at [https://funky-lobsters-staging.onrender.com/login/](https://funky-lobsters-staging.onrender.com/login/) (grader accounts: see the submission notes), then:
-- **Home:** the 5 newest jobs; click one for its detail page, or **See all jobs**.
-- **[Jobs](https://funky-lobsters-staging.onrender.com/jobs/):** every job, newest first, with filters by role type, location and company stage.
-  **Save** a few jobs: the button turns into **Saved**.
-- **Real jobs:** `real_jobs` on [`/health/`](https://funky-lobsters-staging.onrender.com/health/) shows how many are loaded (no login needed);
-  filter **Jobs** by Product or Strategy to see real roles at Ramp, Mercury, Faire and the other startups;
-  **Apply** opens the company's own posting.
-- **[My Tracker](https://funky-lobsters-staging.onrender.com/tracker/):** your saved jobs on the board. Drag one to **Applied**, reload, and it stays there.
+No login needed:
+- **[Home](https://funky-lobsters-staging.onrender.com/):** search, role shortcuts, the startups hiring now and the latest jobs.
+- **[Jobs](https://funky-lobsters-staging.onrender.com/jobs/):** every open job, newest first, with keyword search and Role / Location / Stage filters.
+  Filter by Product or Strategy to see real roles at Ramp, Mercury, Faire and the other startups; **Apply** opens the
+  company's own posting. `real_jobs` on [`/health/`](https://funky-lobsters-staging.onrender.com/health/) shows how many real jobs are loaded.
 - **[Companies](https://funky-lobsters-staging.onrender.com/companies/)** and each company's page with its jobs.
-- **[Profile](https://funky-lobsters-staging.onrender.com/profile/)** then **[For you](https://funky-lobsters-staging.onrender.com/recommendations/):** the first visit fills in after a few
-  seconds; after that the picks show instantly, with the time the AI picked them.
-- [`/health/`](https://funky-lobsters-staging.onrender.com/health/), [`/26fd193`](https://funky-lobsters-staging.onrender.com/26fd193) and [`/26fd193/stats`](https://funky-lobsters-staging.onrender.com/26fd193/stats) still work.
+- [`/26fd193`](https://funky-lobsters-staging.onrender.com/26fd193) and [`/26fd193/stats`](https://funky-lobsters-staging.onrender.com/26fd193/stats) still work.
+
+After logging in (grader accounts: see the submission notes): **Save** jobs, then drag them between columns in
+**[Tracker](https://funky-lobsters-staging.onrender.com/tracker/)**; fill in **[Profile](https://funky-lobsters-staging.onrender.com/profile/)**.
+
+**Known problems, first in line for Sprint 4:** "For you" doesn't work reliably on staging yet and can recommend the
+fake demo jobs ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)); the 10 fake demo companies still show next to the real ones
+([#90](https://github.com/funky-lobsters/startup-job-tracker/issues/90)); and the Jobs page is slow because it shows all ~300 jobs at once ([#99](https://github.com/funky-lobsters/startup-job-tracker/issues/99)).
 
 Production runs an earlier build. It is promoted from staging on purpose and will be updated in Sprint 4.
 
@@ -65,14 +72,14 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
 
 ## Backlog changes for next sprint
 
-- **More real data:** add more startups (for example from Yale's Crunchbase access, using `import_companies` with a
-  `careers_url` column), including VC firms, and refine the role-type rules (most imported roles are "Other" today).
-- **Keep it fresh on a schedule:** run `import_jobs` daily, not only when the app restarts (scheduled jobs are on Kyle's
-  technical-challenge list), and give the import a time limit before production is promoted
+- **Fix what we know is broken:** "For you" ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)), remove the fake demo companies
+  ([#90](https://github.com/funky-lobsters/startup-job-tracker/issues/90)), and show jobs 30 at a time ([#99](https://github.com/funky-lobsters/startup-job-tracker/issues/99)).
+- **Better real data:** more early-stage startups and VC funds, refreshed daily ([#94](https://github.com/funky-lobsters/startup-job-tracker/issues/94)), cleaner role
+  types and locations ([#95](https://github.com/funky-lobsters/startup-job-tracker/issues/95)), and a time limit on the import before production is promoted
   ([#69](https://github.com/funky-lobsters/startup-job-tracker/issues/69)).
-- **Technical challenge for Sprint 4:** finish the items in `technical.md` and add code style checks and error tracking
-  ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)), plus releasing to production by merging a PR
-  ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
-- **Design:** agree on a look from the mood board ([#55](https://github.com/funky-lobsters/startup-job-tracker/issues/55)).
+- **Design follow-ups:** small fixes after the redesign and makeovers of Profile and Tracker
+  ([#96](https://github.com/funky-lobsters/startup-job-tracker/issues/96), [#98](https://github.com/funky-lobsters/startup-job-tracker/issues/98), [#93](https://github.com/funky-lobsters/startup-job-tracker/issues/93)).
+- **Technical challenge:** code style checks and error tracking ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)) and releasing to production by
+  merging a PR ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
 - **Before the A/B run:** promote the final build to production, delete our own test visits from the A/B data, and
   keep production unchanged during the announced window.
