@@ -1,9 +1,10 @@
 from urllib.parse import urlparse
 
+from django.core.validators import RegexValidator
 from django.db import models
 
-# Google's icon service: a 128px square icon for most company websites (issue #72). The visitor's browser loads it;
-# our server never downloads it, so nothing is stored on disk.
+# Google's icon service: a 128px square icon for most company websites (issue #72). The visitor's browser loads it.
+# Nothing is stored on disk; the server only downloads it briefly to pick the house colour (issue #73).
 FAVICON_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
 
@@ -30,6 +31,14 @@ class Company(models.Model):
         help_text="Web address of a square logo image. Leave empty to use the icon of the company's website.",
     )
 
+    # The company's light "house colour" (issue #73), e.g. #F1F7C9. `manage.py pick_brand_tints` fills it from the logo;
+    # the team can also type one in the admin (it's never overwritten). Empty means the neutral grey #F4F6F9.
+    brand_tint = models.CharField(
+        "house colour", max_length=7, blank=True,
+        validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$", "Use a hex colour like #F1F7C9.")],
+        help_text="Very light colour from the logo, like #F1F7C9. Leave empty to pick it automatically from the logo.",
+    )
+
     class Meta:
         ordering = ["name"]
         verbose_name_plural = "companies"
@@ -51,6 +60,11 @@ class Company(models.Model):
         if self.domain and not self.domain.endswith((".example.com", ".example", ".test")):  # demo data: letter only
             return FAVICON_URL.format(domain=self.domain)
         return ""
+
+    @property
+    def tint(self):
+        """The house colour to paint behind the logo: the stored one, or the neutral grey."""
+        return self.brand_tint or "#F4F6F9"
 
     @property
     def initial(self):

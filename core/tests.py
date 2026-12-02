@@ -83,7 +83,7 @@ class ThemeAndNavigationTests(TestCase):
         html = self.client.get(reverse("home")).content.decode()
         self.assertIn(f'href="{reverse("profiles:edit")}"', html)
         self.assertIn(f'action="{reverse("logout")}"', html)
-        self.assertNotIn(f'href="{reverse("signup")}" ', html.split('<main')[0].split('class="sidebar"')[1])
+        self.assertNotIn(f'href="{reverse("signup")}"', html.split('<main')[0].split('class="sidebar"')[1])
 
     def test_logged_out_menu_has_log_in_and_sign_up(self):
         html = self.client.get(reverse("jobs:company_list"), follow=True).content.decode()
