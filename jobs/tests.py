@@ -375,3 +375,45 @@ class FilterHeadingTests(TestCase):
         make_job("Product Lead")
         response = self.client.get(reverse("jobs:list"), {"role": "product"})
         self.assertContains(response, "2 open roles match your filters")
+
+
+class CompanyLogoTests(TestCase):
+    """Issue #72: a logo for every company, from a stored address or the website's icon. No downloads, no files."""
+
+    def test_domain_drops_scheme_www_and_path(self):
+        self.assertEqual(Company(name="A", website="https://www.Ramp.com/about").domain, "ramp.com")
+        self.assertEqual(Company(name="B", website="http://linear.app").domain, "linear.app")
+        self.assertEqual(Company(name="C", website="").domain, "")
+
+    def test_logo_comes_from_website_icon_when_no_address_is_set(self):
+        company = Company(name="Ramp", website="https://ramp.com")
+        self.assertEqual(company.logo_src, "https://www.google.com/s2/favicons?domain=ramp.com&sz=128")
+
+    def test_logo_address_wins_over_website_icon(self):
+        company = Company(name="Ramp", website="https://ramp.com", logo_url="https://cdn.example.com/ramp.png")
+        self.assertEqual(company.logo_src, "https://cdn.example.com/ramp.png")
+
+    def test_demo_companies_with_made_up_websites_get_a_letter_not_an_icon(self):
+        self.assertEqual(Company(name="Acme", website="https://acme.example.com").logo_src, "")
+
+    def test_no_website_and_no_address_shows_first_letter_only(self):
+        company = Company.objects.create(name="mango fintech")
+        self.assertEqual(company.logo_src, "")
+        self.assertEqual(company.initial, "M")
+        make_job("Analyst", company="mango fintech")
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn('<span class="logo-initial">M</span>', html)
+        self.assertNotIn("favicons?domain=", html)
+
+    def test_logos_show_on_job_list_job_page_and_company_pages(self):
+        job = make_job("Product Manager", company="Ramp")
+        Company.objects.filter(name="Ramp").update(website="https://ramp.com")
+        icon = "https://www.google.com/s2/favicons?domain=ramp.com&amp;sz=128"
+        for url in [reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
+                    reverse("jobs:company_list"), reverse("jobs:company_detail", args=[job.company.pk])]:
+            self.assertContains(self.client.get(url), f'src="{icon}"', msg_prefix=url)
+
+    def test_logo_address_can_be_edited_in_admin(self):
+        from django.contrib import admin
+
+        self.assertIn("logo_url", admin.site._registry[Company].get_fields(None))

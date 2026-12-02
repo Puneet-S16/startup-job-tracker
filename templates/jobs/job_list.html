@@ -49,9 +49,12 @@
     {# One card per job, so every detail and the Apply button fit on a phone screen. #}
     {% for job in jobs %}
       <article class="job">
-        <header>
-          <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>
-          <small><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></small>
+        <header class="with-logo">
+          {% include "includes/logo.html" with company=job.company size=44 %}
+          <div>
+            <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>
+            <small><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></small>
+          </div>
         </header>
         <p>
           {{ job.location }} · {{ job.get_role_type_display }} ·

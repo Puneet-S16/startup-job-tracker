@@ -6,7 +6,8 @@
   <p><a href="{% url 'jobs:list' %}">&larr; All jobs</a></p>
 
   <article class="job-detail">
-    <header>
+    <header class="with-logo">
+      {% include "includes/logo.html" with company=job.company size=64 %}
       <hgroup>
         <h1>{{ job.title }}</h1>
         <p class="company-name"><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></p>

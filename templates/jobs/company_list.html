@@ -11,7 +11,8 @@
   {% if companies %}
     {% for company in companies %}
       <article class="company">
-        <header>
+        <header class="with-logo">
+          {% include "includes/logo.html" with company=company size=44 %}
           <strong><a href="{% url 'jobs:company_detail' company.pk %}">{{ company.name }}</a></strong>
         </header>
         {% if company.description %}<p>{{ company.description|truncatechars:120 }}</p>{% endif %}
