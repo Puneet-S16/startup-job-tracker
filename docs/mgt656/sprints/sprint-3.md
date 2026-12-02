@@ -15,7 +15,7 @@ real design.
   company logos with colours picked automatically from each logo, and redesigned home, job list, job and company
   pages. The job list gets keyword search and multi-pick Role and Stage filters, and jobs and companies can now be
   browsed **without logging in**. The graded A/B page got its own plain layout first, so the redesign can't change it
-  (issues [#70](https://github.com/funky-lobsters/startup-job-tracker/issues/70) to [#79](https://github.com/funky-lobsters/startup-job-tracker/issues/79), PRs [#80](https://github.com/funky-lobsters/startup-job-tracker/pull/80) to [#89](https://github.com/funky-lobsters/startup-job-tracker/pull/89)).
+  (issues [#70](https://github.com/funky-lobsters/startup-job-tracker/issues/70) to [#79](https://github.com/funky-lobsters/startup-job-tracker/issues/79), PRs [#80](https://github.com/funky-lobsters/startup-job-tracker/pull/80) to [#89](https://github.com/funky-lobsters/startup-job-tracker/pull/89), plus accessibility follow-up [#102](https://github.com/funky-lobsters/startup-job-tracker/pull/102)).
 - **Application tracker:** a **Save** button on every job, and **My Tracker** (`/tracker/`), a Notion-style board with
   one column per status (Saved → Applied → Interviewing → Offer → Rejected). Cards are dragged between columns on a
   laptop or moved with a menu on a phone. Each user only sees their own saved jobs. Also fixes the "1 open role match"
@@ -25,6 +25,7 @@ real design.
   changes, the old picks stay on screen while fresh ones load in the background, and **Refresh picks** asks the AI again
   on purpose. If the AI fails, the last picks stay visible with a friendly message
   ([#62](https://github.com/funky-lobsters/startup-job-tracker/issues/62), PR [#63](https://github.com/funky-lobsters/startup-job-tracker/pull/63)).
+  On staging it currently doesn't work and shows fake demo jobs; fixing it is first for Sprint 4 ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)).
 - **Home page shows the newest jobs** with links and a **See all jobs** button (now part of the redesigned home page)
   ([#46](https://github.com/funky-lobsters/startup-job-tracker/issues/46), PR [#64](https://github.com/funky-lobsters/startup-job-tracker/pull/64)).
 - **Real startup jobs:** `python manage.py import_jobs` reads the official public job feeds (Greenhouse, Lever, Ashby) of
@@ -37,8 +38,8 @@ real design.
 - **Technical challenge, started and documented** in [`docs/mgt656/technical.md`](../technical.md): CI (tests + Gitleaks,
   merge blocked on failure), CD (staging deploys on merge, production promoted on purpose), a `/health/` page showing
   the live commit and database status, structured LLM output that drives the "For you" list, and importing external
-  data (PRs [#47](https://github.com/funky-lobsters/startup-job-tracker/pull/47), [#48](https://github.com/funky-lobsters/startup-job-tracker/pull/48),
-  [#51](https://github.com/funky-lobsters/startup-job-tracker/pull/51), [#40](https://github.com/funky-lobsters/startup-job-tracker/pull/40), [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
+  data (Sprint 2 groundwork: PRs [#47](https://github.com/funky-lobsters/startup-job-tracker/pull/47), [#48](https://github.com/funky-lobsters/startup-job-tracker/pull/48),
+  [#51](https://github.com/funky-lobsters/startup-job-tracker/pull/51), [#40](https://github.com/funky-lobsters/startup-job-tracker/pull/40); this sprint: [#66](https://github.com/funky-lobsters/startup-job-tracker/pull/66)).
 
 ## What works on staging now
 
@@ -53,8 +54,8 @@ No login needed:
 After logging in (grader accounts: see the submission notes): **Save** jobs, then drag them between columns in
 **[Tracker](https://funky-lobsters-staging.onrender.com/tracker/)**; fill in **[Profile](https://funky-lobsters-staging.onrender.com/profile/)**.
 
-**Known problems, first in line for Sprint 4:** "For you" doesn't work reliably on staging yet and can recommend the
-fake demo jobs ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)); the 10 fake demo companies still show next to the real ones
+**Known problems, first in line for Sprint 4:** "For you" doesn't work on staging yet (cause still being found) and
+recommends the fake demo jobs ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)); the 10 fake demo companies still show next to the real ones, including in "Hiring now" on the home page
 ([#90](https://github.com/funky-lobsters/startup-job-tracker/issues/90)); and the Jobs page is slow because it shows all ~300 jobs at once ([#99](https://github.com/funky-lobsters/startup-job-tracker/issues/99)).
 
 Production runs an earlier build. It is promoted from staging on purpose and will be updated in Sprint 4.
