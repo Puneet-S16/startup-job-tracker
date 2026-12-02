@@ -405,11 +405,12 @@ class CompanyLogoTests(TestCase):
         self.assertIn('<span class="logo-initial">M</span>', html)
         self.assertNotIn("favicons?domain=", html)
 
-    def test_logos_show_on_job_list_job_page_and_company_pages(self):
+    def test_logos_show_on_home_job_list_job_page_and_company_pages(self):
         job = make_job("Product Manager", company="Ramp")
         Company.objects.filter(name="Ramp").update(website="https://ramp.com")
         icon = "https://www.google.com/s2/favicons?domain=ramp.com&amp;sz=128"
-        for url in [reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
+        self.client.force_login(User.objects.create_user(email="logos@example.com", password=PASSWORD))
+        for url in [reverse("home"), reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
                     reverse("jobs:company_list"), reverse("jobs:company_detail", args=[job.company.pk])]:
             self.assertContains(self.client.get(url), f'src="{icon}"', msg_prefix=url)
 

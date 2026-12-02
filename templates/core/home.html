@@ -11,9 +11,12 @@
       <h2>Newest jobs</h2>
       {% if newest_jobs %}
         {% for job in newest_jobs %}
-          <article class="job">
-            <a href="{% url 'jobs:detail' job.pk %}"><strong>{{ job.title }}</strong></a><br>
-            <small>{{ job.company.name }} · {{ job.location }}</small>
+          <article class="job with-logo">
+            {% include "includes/logo.html" with company=job.company size=36 %}
+            <div>
+              <a href="{% url 'jobs:detail' job.pk %}"><strong>{{ job.title }}</strong></a><br>
+              <small>{{ job.company.name }} · {{ job.location }}</small>
+            </div>
           </article>
         {% endfor %}
         <p><a href="{% url 'jobs:list' %}" role="button" class="secondary">See all jobs</a></p>
