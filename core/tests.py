@@ -263,3 +263,25 @@ class HealthPageTests(TestCase):
 
     def test_only_reads(self):
         self.assertEqual(self.client.post(reverse("health")).status_code, 405)
+
+
+class PostedAgoTests(TestCase):
+    """The "2 days ago"-style dates on job cards and rows (review follow-up from #85)."""
+
+    def test_wording(self):
+        from core.templatetags.prospect import posted_ago
+
+        today = date(2026, 11, 20)
+        cases = {
+            today: "today",
+            today + timedelta(days=1): "today",
+            today - timedelta(days=1): "yesterday",
+            today - timedelta(days=3): "3 days ago",
+            today - timedelta(days=7): "1 week ago",
+            today - timedelta(days=20): "2 weeks ago",
+            date(2026, 10, 3): "Oct 3",
+            date(2025, 10, 3): "Oct 3, 2025",
+            None: "",
+        }
+        for day, expected in cases.items():
+            self.assertEqual(posted_ago(day, today), expected, day)

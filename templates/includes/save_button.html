@@ -3,13 +3,13 @@
   Use: {% include "includes/save_button.html" with job=job %}   needs `saved_job_ids` in the page.
   Logged out: leads to sign up (and back here afterwards). Saved: Yale blue, filled, opens the tracker.
 {% endcomment %}{% if not user.is_authenticated %}
-  <a class="save-icon" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}" aria-label="Save {{ job.title }} (sign up first)">{% icon "save" 20 %}</a>
+  <a class="save-icon save-button" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}" aria-label="Save {{ job.title }} (sign up first)">{% icon "save" 20 %}</a>
 {% elif job.pk in saved_job_ids %}
-  <a class="save-icon is-saved" href="{% url 'tracker:list' %}" aria-label="Saved: {{ job.title }}. Open your tracker">{% icon "save" 20 filled=True %}</a>
+  <a class="save-icon is-saved saved-label" href="{% url 'tracker:list' %}" aria-label="Saved: {{ job.title }}. Open your tracker">{% icon "save" 20 filled=True %}</a>
 {% else %}
   <form method="post" action="{% url 'tracker:save' job.pk %}" class="save-form">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <button type="submit" class="save-icon" aria-label="Save {{ job.title }}">{% icon "save" 20 %}</button>
+    <button type="submit" class="save-icon save-button" aria-label="Save {{ job.title }}">{% icon "save" 20 %}</button>
   </form>
 {% endif %}

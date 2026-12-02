@@ -657,3 +657,122 @@ article > header.tinted { border-bottom-color: transparent; }
   .only-phone { display: inline; }
   .photo-credit { margin-top: 24px; }
 }
+
+/* ---- 11. Job list (issue #75) ----------------------------------------------------------------------- */
+/* New York photo band across the main column only (the sidebar is not pushed down), white sheet over it. */
+.list-photo { height: 240px; background: #7F95B0 var(--photo) center 55% / cover no-repeat; }
+.list-sheet { display: flex; flex-direction: column; gap: 16px; padding: 32px 36px 28px; }
+.list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.list-head h1 { margin: 0; font-size: 48px; line-height: 1; letter-spacing: -0.045em; }
+.list-count { margin: 0; font-size: 14px; color: var(--p-grey); }
+
+/* Filter panel: light blue box; group labels in Yale blue; groups separated by thin dividers. */
+.filter-panel { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 8px; background: var(--p-filter); border-radius: var(--p-radius-card); }
+.filter-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 4px 6px; }
+.filter-group { display: flex; align-items: center; gap: 8px; margin: 0; }
+.filter-label { font: 600 12px var(--p-font); color: var(--p-blue); }
+.filter-divider { width: 1px; height: 20px; background: var(--p-filter-divider); }
+.filter-panel select {
+  width: auto;
+  margin: 0;
+  padding: 6px 32px 6px 12px;
+  height: auto;
+  font: 500 13px var(--p-font);
+  border-radius: 999px;
+  border-color: var(--p-border);
+  background-position: center right 10px;
+}
+.filter-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.filter-actions button { width: auto; margin: 0; padding: 7px 14px; font-size: 13px; border-radius: var(--p-radius); }
+.filter-actions a { font: 500 13px var(--p-font); color: var(--p-blue); }
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 14px;
+  background: var(--p-white);
+  border: 1px solid #DCE4EE;
+  border-radius: var(--p-radius);
+  color: var(--p-grey);
+}
+.filter-search:focus-within { border-color: var(--p-blue); }
+.filter-search input[type="search"], .filter-search input[type="search"]:focus {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 11px 0;
+  height: auto;
+  border: 0;
+  background: transparent none;
+  box-shadow: none;
+  outline: none;
+  font-size: 15px;
+}
+
+/* One job per row: logo block in the company's house colour | title + company | tags | date | Save. */
+.job-rows { display: flex; flex-direction: column; gap: 8px; }
+.job-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1.15fr) minmax(0, 1fr) 92px 38px;
+  align-items: center;
+  gap: 20px;
+  margin: 0;
+  padding: 0 14px 0 0;
+  min-height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+  background: var(--p-white);
+  transition: border-color var(--pico-transition);
+}
+.job-row:hover { border-color: var(--p-border-strong); }
+.job-row-logo { align-self: stretch; display: grid; place-items: center; }
+.job-row-main { padding: 14px 0; min-width: 0; }
+.job-row-title { margin: 0 0 3px; font-size: 18px; line-height: 1.2; letter-spacing: -0.015em; }
+.job-row-company { margin: 0; font-size: 14px; line-height: 1.4; color: var(--p-grey); }
+.company-link { position: relative; z-index: 2; color: var(--p-ink); font-weight: 600; text-decoration: none; }
+.company-link:hover { text-decoration: underline; }
+.job-row-date-inline { display: none; }
+.job-row-date { font-size: 13px; color: var(--p-grey); text-align: right; white-space: nowrap; }
+/* A long location ("San Francisco Bay Area, California, United States (Hybrid)") ends in "…" instead of running into the date. */
+.job-row-tags { min-width: 0; }
+.job-row-tags .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.empty-state { padding: 32px 0; color: var(--p-grey); }
+
+/* Below 900px: no tags column, date moves under the company line. */
+@media (max-width: 899px) {
+  .job-row { grid-template-columns: 64px minmax(0, 1fr) 38px; gap: 14px; }
+  .job-row-tags, .job-row-date { display: none; }
+  .job-row-date-inline { display: inline; }
+}
+@media (max-width: 1023px) {
+  .list-sheet { padding: 28px 20px calc(var(--p-tabbar-height) + 32px); }
+}
+@media (max-width: 640px) {
+  .list-photo { height: 160px; background-image: var(--photo-small); }
+  .list-sheet { padding: 24px 12px calc(var(--p-tabbar-height) + 28px); gap: 12px; }
+  .list-head h1 { font-size: 32px; }
+  .filter-groups { gap: 8px 10px; }
+  .filter-divider { display: none; }
+  .filter-actions { margin-left: 0; }
+  .job-row { grid-template-columns: 56px minmax(0, 1fr) 38px; gap: 12px; padding-right: 10px; }
+  .job-row-logo .logo-tile { --size: 36px; }
+  .job-row-title { font-size: 16px; }
+  .job-row-company { font-size: 13px; }
+}
+
+/* Long location names: cap the dropdowns so the panel stays on one line on laptops and never overflows a phone. */
+.filter-panel select { max-width: 220px; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .filter-groups { flex-direction: column; align-items: stretch; }
+  .filter-group { min-width: 0; }
+  .filter-group .filter-label { flex: none; width: 64px; }
+  .filter-panel select { flex: 1; min-width: 0; max-width: none; }
+}
+@media (max-width: 640px) {
+  .filter-groups > .filter-group { width: 100%; max-width: 100%; }
+  .filter-groups > .filter-group select { width: 0; }
+}
