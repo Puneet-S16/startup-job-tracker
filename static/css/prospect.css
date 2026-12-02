@@ -391,3 +391,269 @@ article.message { background: var(--p-well); border-color: var(--p-border); padd
 /* --tint is set per company in the page (always a validated #RRGGBB). Only for logo areas and banners, never text or tags. */
 .tinted { background: var(--tint, var(--p-tint-fallback)); }
 article > header.tinted { border-bottom-color: transparent; }
+
+/* ---- 9. Photo + white sheet, shared by home and job list (issues #74, #75) -------------------------- */
+/* Photos are full-bleed background layers; a white sheet with 28px top corners overlaps their bottom by 28px. */
+.sheet {
+  position: relative;
+  margin-top: -28px;
+  background: var(--p-white);
+  border-radius: var(--p-radius-big) var(--p-radius-big) 0 0;
+}
+.photo-credit { margin: 40px 0 0; font-size: 12px; color: var(--p-grey); }
+.photo-credit a { color: inherit; }
+.only-phone { display: none; }
+
+/* Square Save button with a bookmark icon. Saved = Yale blue with a filled white icon. */
+.save-form { margin: 0; }
+.save-icon, button.save-icon {
+  position: relative;
+  z-index: 2;  /* above the card's stretched link */
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-white);
+  color: var(--p-ink);
+}
+.save-icon:hover { border-color: var(--p-border-strong); background: var(--p-well); color: var(--p-ink); }
+.save-icon.is-saved, .save-icon.is-saved:hover { background: var(--p-blue); border-color: var(--p-blue); color: var(--p-white); }
+
+/* A link whose clickable area covers its whole card. */
+.stretched { text-decoration: none; color: inherit; }
+.stretched::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+
+/* ---- 10. Home page (issue #74) ---------------------------------------------------------------------- */
+.home-photo {
+  position: relative;
+  height: 640px;
+  background: #B9A58A var(--photo) center 50% / cover no-repeat;
+}
+.float-nav {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 8px 8px 8px 20px;
+  background: var(--p-white);
+  border-radius: var(--p-radius-card);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+}
+.float-nav .wordmark { font-size: 20px; }
+.float-links { display: flex; gap: 24px; }
+.float-links a, .float-login { color: var(--p-ink); font: 500 14px var(--p-font); text-decoration: none; }
+.float-links a:hover, .float-login:hover { text-decoration: underline; }
+.float-account { display: flex; align-items: center; gap: 16px; }
+.float-account form { margin: 0; }
+.float-account > * { flex: none; }
+.float-account .button-small { padding: 9px 14px; }
+
+.home-sheet {
+  padding: 64px 64px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hero-title {
+  max-width: 900px;
+  margin: 0;
+  font-size: 88px;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+.hero-intro { max-width: 520px; margin: 20px 0 32px; font-size: 18px; line-height: 1.5; color: var(--p-grey); }
+
+/* Search: a light well holding a white input and the black Search button. */
+.search-well {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0;
+  padding: 8px;
+  background: var(--p-well);
+  border: 1px solid var(--p-border);
+  border-radius: 20px;
+}
+.search-field {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--p-white);
+  border: 1px solid var(--p-border);
+  border-radius: 14px;
+  color: var(--p-grey);
+}
+.search-field:focus-within { border-color: var(--p-blue); }
+.search-field input[type="search"], .search-field input[type="search"]:focus {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 15px 0;
+  height: auto;
+  border: 0;
+  background: transparent none;
+  box-shadow: none;
+  outline: none;
+  font-size: 17px;
+  color: var(--p-ink);
+}
+.search-well button { width: auto; margin: 0; padding: 17px 26px; border-radius: 12px; font-size: 15px; }
+.role-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+
+/* "Hiring now" ticker: a slow, endless sideways scroll (pure CSS). Pauses on hover; stands still for reduced motion. */
+.ticker {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 64px;
+  border-top: 1px solid var(--p-border);
+  border-bottom: 1px solid var(--p-border);
+  text-align: left;
+}
+.ticker-label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 0 0;
+  border-right: 1px solid var(--p-border);
+  font: 600 14px var(--p-font);
+  white-space: nowrap;
+}
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--p-live); }
+.ticker-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 6%, #000 94%, transparent 100%);
+}
+.ticker-track { display: flex; width: max-content; animation: prospect-ticker 45s linear infinite; }
+.ticker-track:hover, .ticker-track:focus-within { animation-play-state: paused; }
+.ticker-group { display: flex; }
+@keyframes prospect-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-right: 1px solid var(--p-border);
+  white-space: nowrap;
+  color: var(--p-ink);
+  text-decoration: none;
+}
+.ticker-item:hover .ticker-name { text-decoration: underline; text-underline-offset: 3px; }
+.ticker-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--p-radius);
+  overflow: hidden;
+}
+.ticker-tile img { position: absolute; width: 22px; height: 22px; object-fit: contain; }
+.ticker-tile .logo-initial { font-size: 15px; }
+.ticker-name { font: 600 15px var(--p-font-display); }
+.ticker-count { font: 500 13px var(--p-font); color: var(--p-green); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .ticker-group[aria-hidden="true"] { display: none; }
+}
+
+/* "Latest jobs" cards: tinted top with the logo, white body with title, place, date and Save. */
+.latest { width: 100%; margin-top: 56px; text-align: left; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.section-head h2 { margin: 0; font-size: 36px; line-height: 1; letter-spacing: -0.04em; }
+.section-head a { font: 500 15px var(--p-font); white-space: nowrap; }
+.job-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.job-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+  background: var(--p-white);
+  transition: border-color var(--pico-transition);
+}
+.job-card:hover { border-color: var(--p-border-strong); }
+.job-card-top { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.job-card-company { min-width: 0; display: flex; flex-direction: column; }
+.job-card-company strong { font: 700 15px var(--p-font-display); color: var(--p-ink); }
+.job-card-company span { font-size: 13px; color: var(--p-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-card-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px; }
+.job-card-body h3 { margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -0.015em; }
+.job-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--p-grey); }
+
+/* Tablet: two columns of cards, smaller headline. */
+@media (max-width: 1023px) {
+  .home-sheet { padding: 48px 32px calc(var(--p-tabbar-height) + 40px); }
+  .hero-title { font-size: 64px; }
+  .job-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .float-links { display: none; }  /* the tab bar at the bottom has the menu */
+  .float-nav { gap: 24px; }
+}
+
+/* Phone: smaller photo, white menu bar, centred headline, latest jobs as a simple list. */
+@media (max-width: 640px) {
+  .home-photo { height: 250px; background-image: var(--photo-small); }
+  .float-nav {
+    left: 14px;
+    right: 14px;
+    top: 14px;
+    transform: none;
+    justify-content: space-between;
+    padding: 8px 8px 8px 16px;
+    border-radius: 14px;
+  }
+  .float-login { display: none; }
+  .home-sheet { padding: 28px 16px calc(var(--p-tabbar-height) + 32px); }
+  .hero-title { font-size: 38px; line-height: 0.98; letter-spacing: -0.045em; }
+  .hero-intro { font-size: 16px; margin: 14px 0 20px; }
+  .search-well { padding: 0; background: none; border: 0; }
+  .search-field { padding: 0 14px; }
+  .search-field input[type="search"] { padding: 13px 0; font-size: 16px; }
+  .search-well button { display: none; }  /* phones submit with the keyboard's Search key */
+  .role-chips { display: none; }
+  .ticker { margin: 24px -16px 0; width: calc(100% + 32px); }
+  .ticker-label { padding: 0 12px 0 16px; font-size: 13px; }
+  .ticker-track { animation-duration: 30s; }
+  .ticker-item { gap: 8px; padding: 12px 16px; }
+  .ticker-tile { width: 30px; height: 30px; border-radius: 8px; }
+  .ticker-tile img { width: 18px; height: 18px; }
+  .ticker-name { font-size: 14px; }
+  .ticker-count { font-size: 12px; }
+  .latest { margin-top: 28px; }
+  .section-head h2 { font-size: 22px; }
+  .section-head a { font-size: 14px; }
+  .job-cards { grid-template-columns: 1fr; gap: 0; }
+  .job-card { flex-direction: row; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--p-border); overflow: visible; }
+  .job-card:hover { border-color: var(--p-border); }
+  .job-card-top { padding: 0; width: 44px; height: 44px; flex: none; border-radius: 11px; justify-content: center; }
+  .job-card-top .logo-tile { --size: 30px; box-shadow: none; background: transparent; }
+  .job-card-company { display: none; }
+  .job-card-body { padding: 0; gap: 2px; min-width: 0; }
+  .job-card-body h3 { font: 600 15px/1.25 var(--p-font-display); letter-spacing: -0.01em; }
+  .only-phone { display: inline; }
+  .photo-credit { margin-top: 24px; }
+}

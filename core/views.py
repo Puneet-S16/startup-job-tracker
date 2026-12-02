@@ -2,26 +2,41 @@ import logging
 import os
 
 from django.db import connection
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from jobs.models import Job
+from jobs.models import Company, Job
+from jobs.views import saved_job_ids
 
 logger = logging.getLogger(__name__)
 
 
-HOME_JOB_COUNT = 5
+HOME_JOB_COUNT = 6         # "Latest jobs": two rows of three cards on a laptop
+TICKER_COMPANY_COUNT = 12  # "Hiring now": companies with the most open jobs
 
 
 def home(request):
-    """Home page: logged-in users see the newest jobs; logged-out visitors see an intro with Log in / Sign up."""
-    newest_jobs = []
-    if request.user.is_authenticated:
-        # Job's default ordering is newest first; select_related loads each company in the same query.
-        newest_jobs = Job.objects.open().select_related("company")[:HOME_JOB_COUNT]
-    return render(request, "core/home.html", {"newest_jobs": newest_jobs})
+    """Home page (issue #74), the same for everyone: Golden Gate photo, search, "Hiring now" ticker, latest jobs.
+
+    Public since #71: logged-out visitors see the jobs too; Save leads them to sign up."""
+    open_jobs = Job.objects.open()
+    # Job's default ordering is newest first; select_related loads each company in the same query.
+    newest_jobs = open_jobs.select_related("company")[:HOME_JOB_COUNT]
+    hiring = (
+        Company.objects.annotate(open_count=Count("jobs", filter=Q(jobs__is_open=True)))
+        .filter(open_count__gt=0)
+        .order_by("-open_count", "name")[:TICKER_COMPANY_COUNT]
+    )
+    return render(request, "core/home.html", {
+        "newest_jobs": newest_jobs,
+        "open_job_count": open_jobs.count(),
+        "hiring": hiring,
+        "role_chips": [(value, label) for value, label in Job.RoleType.choices if value != Job.RoleType.OTHER],
+        "saved_job_ids": saved_job_ids(request.user),
+    })
 
 
 @never_cache

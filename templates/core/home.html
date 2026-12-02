@@ -1,41 +1,129 @@
 {% extends "base.html" %}
+{% load static prospect %}
 
-{% block content %}
-  <hgroup>
-    <h1>Startup &amp; VC Job Tracker</h1>
-    <p>Startup and VC jobs for MBA students, all in one place.</p>
-  </hgroup>
+{% comment %}
+  Home page (issue #74), design direction 2a: the Golden Gate photo with a floating white menu, then a white sheet
+  with rounded top corners rising over the photo. No sidebar here; phones keep the bottom tab bar.
+{% endcomment %}
 
-  {% if user.is_authenticated %}
-    <section id="newest-jobs">
-      <h2>Newest jobs</h2>
+{% block body_class %}page-home{% endblock %}
+
+{% block head %}
+  <link rel="preload" as="image" href="{% static 'img/home-golden-gate-1200.webp' %}" media="(max-width: 640px)">
+  <link rel="preload" as="image" href="{% static 'img/home-golden-gate.webp' %}" media="(min-width: 641px)">
+  <style>
+    /* The photo's address comes from Django, so it works with the fingerprinted file names used in production. */
+    .home-photo { --photo: url("{% static 'img/home-golden-gate.webp' %}"); --photo-small: url("{% static 'img/home-golden-gate-1200.webp' %}"); }
+  </style>
+{% endblock %}
+
+{% block shell %}
+<div class="home">
+  <div class="home-photo">
+    <header class="float-nav">
+      <a class="wordmark" href="{% url 'home' %}">Prospect</a>
+      <nav class="float-links" aria-label="Main menu">
+        <a href="{% url 'jobs:list' %}">Jobs</a>
+        <a href="{% url 'jobs:company_list' %}">Companies</a>
+        <a href="{% url 'recommendations:list' %}">For you</a>
+        {% if user.is_authenticated %}<a href="{% url 'tracker:list' %}">Tracker</a>{% endif %}
+      </nav>
+      <div class="float-account">
+        {% if user.is_authenticated %}
+          <a class="icon-button" href="{% url 'profiles:edit' %}" aria-label="Profile">{% icon "profile" 20 %}</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="icon-button" aria-label="Log out">{% icon "logout" 20 %}</button>
+          </form>
+        {% else %}
+          <a class="text-link float-login" href="{% url 'login' %}">Log in</a>
+          <a class="button-primary button-small" href="{% url 'signup' %}">Sign up</a>
+        {% endif %}
+      </div>
+    </header>
+  </div>
+
+  <main id="content" class="sheet home-sheet">
+    {% for message in messages %}
+      <article role="status" class="message">{{ message }}</article>
+    {% endfor %}
+
+    <h1 class="hero-title">Startup and VC jobs for Yale students</h1>
+    <p class="hero-intro">Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+
+    <form class="search-well" method="get" action="{% url 'jobs:list' %}" aria-label="Search jobs">
+      <label class="search-field">
+        {% icon "search" 20 %}
+        <input type="search" name="q" placeholder="Search roles, companies or cities" aria-label="Search jobs">
+      </label>
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="role-chips" aria-label="Browse by role">
+      {% for value, label in role_chips %}
+        <a class="chip" href="{% url 'jobs:list' %}?role={{ value }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    {% if hiring %}
+      <section class="ticker" aria-label="Companies hiring now">
+        <div class="ticker-label"><span class="live-dot" aria-hidden="true"></span>Hiring now</div>
+        <div class="ticker-viewport">
+          <div class="ticker-track">
+            {% for pass in "12" %}{# the list twice, so the scrolling loops without a gap; screen readers hear it once #}
+              <div class="ticker-group"{% if forloop.last %} aria-hidden="true"{% endif %}>
+                {% for company in hiring %}
+                  <a class="ticker-item" href="{% url 'jobs:company_detail' company.pk %}"{% if forloop.parentloop.last %} tabindex="-1"{% endif %}>
+                    <span class="ticker-tile tinted" style="--tint: {{ company.tint }}">
+                      <span class="logo-initial">{{ company.initial }}</span>
+                      {% if company.logo_src %}<img src="{{ company.logo_src }}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="if (this.naturalWidth < 32) this.remove()" onerror="this.remove()">{% endif %}
+                    </span>
+                    <span class="ticker-name">{{ company.name }}</span>
+                    <span class="ticker-count">▲ {{ company.open_count }} open</span>
+                  </a>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+    {% endif %}
+
+    <section id="newest-jobs" class="latest">
+      <div class="section-head">
+        <h2>Latest jobs</h2>
+        {% if newest_jobs %}<a class="link-accent" href="{% url 'jobs:list' %}">See all {{ open_job_count }} job{{ open_job_count|pluralize }}</a>{% endif %}
+      </div>
       {% if newest_jobs %}
-        {% for job in newest_jobs %}
-          <article class="job with-logo">
-            {% include "includes/logo.html" with company=job.company size=36 %}
-            <div>
-              <a href="{% url 'jobs:detail' job.pk %}"><strong>{{ job.title }}</strong></a><br>
-              <small>{{ job.company.name }} · {{ job.location }}</small>
-            </div>
-          </article>
-        {% endfor %}
-        <p><a href="{% url 'jobs:list' %}" role="button" class="secondary">See all jobs</a></p>
+        <div class="job-cards">
+          {% for job in newest_jobs %}
+            <article class="job-card job">
+              <div class="job-card-top tinted" style="--tint: {{ job.company.tint }}">
+                {% include "includes/logo.html" with company=job.company size=44 %}
+                <div class="job-card-company">
+                  <strong>{{ job.company.name }}</strong>
+                  {% if job.company.description %}<span>{{ job.company.description }}</span>{% endif %}
+                </div>
+              </div>
+              <div class="job-card-body">
+                <h3><a class="stretched" href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></h3>
+                <div class="job-card-meta">
+                  <span><span class="only-phone">{{ job.company.name }} · </span>{{ job.location }} · <time datetime="{{ job.posted_date|date:'Y-m-d' }}">{{ job.posted_date|posted_ago }}</time></span>
+                  {% include "includes/save_button.html" with job=job %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
       {% else %}
-        <article>
-          <p id="empty-state">No jobs yet. Check back soon.</p>
-        </article>
+        <p id="empty-state" class="meta">No jobs yet. Check back soon.</p>
       {% endif %}
     </section>
-    <p id="login-status"><small>You are logged in as <strong>{{ user.email }}</strong>.</small></p>
-  {% else %}
-    <article id="intro">
-      <p>We collect open roles at early-stage startups and VC firms, so you don't have to check dozens of
-        career pages. Save the jobs you like, track your applications, and get AI picks matched to your profile.</p>
-      <p id="login-status"><small>You are not logged in.</small></p>
-      <div class="button-row">
-        <a href="{% url 'login' %}" role="button">Log in</a>
-        <a href="{% url 'signup' %}" role="button" class="secondary">Sign up</a>
-      </div>
-    </article>
-  {% endif %}
+
+    {% if user.is_authenticated %}<p id="login-status" class="meta login-status">You are logged in as <strong>{{ user.email }}</strong>.</p>{% endif %}
+    <p class="photo-credit">Photo: Golden Gate Bridge and the Bay by <a href="https://unsplash.com/@mvdheuvel" target="_blank" rel="noopener noreferrer">Maarten van den Heuvel</a> on <a href="https://unsplash.com/photos/golden-gate-bridge-during-daytime-gZXx8lKAb7Y" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
+  </main>
+
+  {% include "includes/tabbar.html" %}
+</div>
 {% endblock %}

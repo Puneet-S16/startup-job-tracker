@@ -1,6 +1,7 @@
 """Template helpers for the Prospect design (issue #70). Use with {% load prospect %}."""
 
 from django import template
+from django.utils import timezone
 from django.utils.html import format_html
 
 register = template.Library()
@@ -20,13 +21,34 @@ ICONS = {
 }
 
 
+@register.filter
+def posted_ago(day, today=None):
+    """A posting date in plain words: "today", "yesterday", "3 days ago", "2 weeks ago", or "Oct 3" if older."""
+
+    if not day:
+        return ""
+    today = today or timezone.localdate()
+    days = (today - day).days
+    if days <= 0:
+        return "today"
+    if days == 1:
+        return "yesterday"
+    if days < 7:
+        return f"{days} days ago"
+    if days < 28:
+        weeks = days // 7
+        return "1 week ago" if weeks == 1 else f"{weeks} weeks ago"
+    return f"{day:%b} {day.day}" if day.year == today.year else f"{day:%b} {day.day}, {day.year}"
+
+
 @register.simple_tag
-def icon(name, size=20):
+def icon(name, size=20, filled=False):
     """An inline SVG icon that takes the colour of the text around it. Decorative: screen readers skip it."""
     return format_html(
-        '<svg class="icon" width="{0}" height="{0}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        '<svg class="icon" width="{0}" height="{0}" viewBox="0 0 24 24" fill="{2}" stroke="currentColor" '
         'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
         '<path d="{1}"></path></svg>',
         size,
         ICONS[name],
+        "currentColor" if filled else "none",
     )

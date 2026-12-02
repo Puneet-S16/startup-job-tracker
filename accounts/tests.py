@@ -77,10 +77,10 @@ class LoginLogoutTests(TestCase):
     def test_login_fails_with_wrong_password(self):
         response = self.client.post(reverse("login"), {"username": "member@example.com", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(self.client.get(reverse("home")), "You are not logged in")
+        self.assertNotContains(self.client.get(reverse("home")), "You are logged in as")
 
     def test_logout(self):
         self.client.login(username="member@example.com", password=PASSWORD)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("home"))
-        self.assertContains(self.client.get(reverse("home")), "You are not logged in")
+        self.assertNotContains(self.client.get(reverse("home")), "You are logged in as")
