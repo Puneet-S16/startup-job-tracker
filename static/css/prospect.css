@@ -682,9 +682,6 @@ article > header.tinted { border-bottom-color: transparent; }
   border-color: var(--p-border);
   background-position: center right 10px;
 }
-.filter-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.filter-actions button { width: auto; margin: 0; padding: 7px 14px; font-size: 13px; border-radius: var(--p-radius); }
-.filter-actions a { font: 500 13px var(--p-font); color: var(--p-blue); }
 .filter-search {
   display: flex;
   align-items: center;
@@ -757,7 +754,6 @@ article > header.tinted { border-bottom-color: transparent; }
   .list-head h1 { font-size: 32px; }
   .filter-groups { gap: 8px 10px; }
   .filter-divider { display: none; }
-  .filter-actions { margin-left: 0; }
   .job-row { grid-template-columns: 56px minmax(0, 1fr) 38px; gap: 12px; padding-right: 10px; }
   .job-row-logo .logo-tile { --size: 36px; }
   .job-row-title { font-size: 16px; }
@@ -790,7 +786,7 @@ article > header.tinted { border-bottom-color: transparent; }
 .filter-search-row button { width: auto; margin: 0; padding: 0 18px; font-size: 14px; border-radius: var(--p-radius); }
 
 /* Role and Stage groups are fieldsets with a legend; reset Pico's fieldset spacing so they sit inline like the rest. */
-fieldset.filter-group { flex-wrap: wrap; border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.filter-group { flex-wrap: wrap; width: auto; border: 0; padding: 0; margin: 0; min-width: 0; }
 fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
 .filter-panel .chip { padding: 6px 12px; font-size: 13px; margin: 0; }
 
