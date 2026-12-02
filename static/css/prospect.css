@@ -737,6 +737,9 @@ article > header.tinted { border-bottom-color: transparent; }
 .company-link:hover { text-decoration: underline; }
 .job-row-date-inline { display: none; }
 .job-row-date { font-size: 13px; color: var(--p-grey); text-align: right; white-space: nowrap; }
+/* A long location ("San Francisco Bay Area, California, United States (Hybrid)") ends in "…" instead of running into the date. */
+.job-row-tags { min-width: 0; }
+.job-row-tags .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .empty-state { padding: 32px 0; color: var(--p-grey); }
 
 /* Below 900px: no tags column, date moves under the company line. */
