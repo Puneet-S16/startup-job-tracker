@@ -62,6 +62,11 @@ class Command(BaseCommand):
             call_command("import_jobs", stdout=self.stdout, stderr=self.stderr)
         except Exception as error:
             self.stderr.write(self.style.WARNING(f"Real job import skipped ({type(error).__name__}: {error})."))
+        try:
+            # New companies get their house colour from their logo (issue #73). Only empty ones; never stops the start.
+            call_command("pick_brand_tints", stdout=self.stdout, stderr=self.stderr)
+        except Exception as error:
+            self.stderr.write(self.style.WARNING(f"House colours skipped ({type(error).__name__}: {error})."))
 
     @transaction.atomic
     def create_accounts_and_demo_data(self):

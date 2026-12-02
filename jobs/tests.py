@@ -418,3 +418,122 @@ class CompanyLogoTests(TestCase):
         from django.contrib import admin
 
         self.assertIn("logo_url", admin.site._registry[Company].get_fields(None))
+
+
+def png_bytes(colours, size=(64, 64), mode="RGBA"):
+    """A test logo: vertical stripes of the given colours (RGBA tuples), as PNG bytes. No downloads."""
+    import io
+
+    from PIL import Image
+
+    image = Image.new(mode, size, (255, 255, 255, 0))
+    width = size[0] // len(colours)
+    for i, colour in enumerate(colours):
+        for x in range(i * width, (i + 1) * width):
+            for y in range(size[1]):
+                image.putpixel((x, y), colour)
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+class HouseColourTests(TestCase):
+    """Issue #73: each company's light tint, picked from its logo's pixels. Logo downloads are always mocked."""
+
+    def test_colourful_logo_gives_a_light_tint_of_the_same_colour(self):
+        from .tints import INK, contrast_ratio, hex_to_rgb, tint_from_image_bytes
+
+        tint = tint_from_image_bytes(png_bytes([(220, 30, 30, 255), (255, 255, 255, 255)]))  # red logo, white background
+        r, g, b = hex_to_rgb(tint)
+        self.assertTrue(r > g and r > b, tint)        # still reddish
+        self.assertTrue(min(r, g, b) > 200, tint)     # but very light
+        self.assertGreaterEqual(contrast_ratio(tint, INK), 4.5)
+
+    def test_blue_logo_gives_a_bluish_tint(self):
+        from .tints import hex_to_rgb, tint_from_image_bytes
+
+        r, g, b = hex_to_rgb(tint_from_image_bytes(png_bytes([(20, 80, 220, 255)])))
+        self.assertTrue(b > r and b > g)
+
+    def test_black_logo_gives_a_light_grey(self):
+        from .tints import tint_from_image_bytes
+
+        tint = tint_from_image_bytes(png_bytes([(0, 0, 0, 255), (60, 60, 60, 255), (255, 255, 255, 255)]))
+        r, g, b = (int(tint[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertLessEqual(max(r, g, b) - min(r, g, b), 4)  # grey
+        self.assertGreater(r, 225)
+
+    def test_every_tint_keeps_black_text_readable(self):
+        from .tints import INK, contrast_ratio, tint_from_image_bytes
+
+        for colour in [(255, 230, 0, 255), (0, 160, 80, 255), (120, 0, 200, 255), (255, 120, 0, 255), (0, 0, 120, 255)]:
+            tint = tint_from_image_bytes(png_bytes([colour]))
+            self.assertGreaterEqual(contrast_ratio(tint, INK), 4.5, (colour, tint))
+
+    def test_unusable_images_are_refused(self):
+        from .tints import TintError, tint_from_image_bytes
+
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(b"not an image")
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(png_bytes([(220, 30, 30, 255)], size=(16, 16)))  # Google's tiny placeholder size
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(png_bytes([(0, 0, 0, 0)]))  # fully see-through
+
+    def make_company(self, name, **extra):
+        return Company.objects.create(name=name, website=f"https://{name.lower()}.com", **extra)
+
+    def test_command_fills_empty_tints_and_keeps_hand_picked_ones(self):
+        red = self.make_company("Redco")
+        mine = self.make_company("Handpicked", brand_tint="#F1F7C9")
+        with patch("jobs.tints.fetch_image", return_value=png_bytes([(220, 30, 30, 255)])) as fetch:
+            call_command("pick_brand_tints", stdout=StringIO())
+        red.refresh_from_db(); mine.refresh_from_db()
+        self.assertRegex(red.brand_tint, r"^#[0-9A-F]{6}$")
+        self.assertEqual(mine.brand_tint, "#F1F7C9")  # never overwritten
+        fetch.assert_called_once_with("https://www.google.com/s2/favicons?domain=redco.com&sz=128")
+
+    def test_one_broken_logo_does_not_stop_the_others(self):
+        broken = self.make_company("Broken")
+        fine = self.make_company("Fine")
+
+        def fake_fetch(url):
+            if "broken" in url:
+                raise TimeoutError("slow site")
+            return png_bytes([(20, 80, 220, 255)])
+
+        out = StringIO()
+        with patch("jobs.tints.fetch_image", side_effect=fake_fetch):
+            call_command("pick_brand_tints", stdout=out)
+        broken.refresh_from_db(); fine.refresh_from_db()
+        self.assertEqual(broken.brand_tint, "")   # tried again next time
+        self.assertEqual(broken.tint, "#F4F6F9")  # meanwhile shows the neutral grey
+        self.assertNotEqual(fine.brand_tint, "")
+        self.assertIn("1 picked, 1 without a usable logo", out.getvalue())
+
+    def test_company_without_website_is_skipped_without_a_download(self):
+        Company.objects.create(name="Nowebsite")
+        with patch("jobs.tints.fetch_image") as fetch:
+            call_command("pick_brand_tints", stdout=StringIO())
+        fetch.assert_not_called()
+
+    def test_tint_must_be_a_hex_colour(self):
+        from django.core.exceptions import ValidationError
+
+        company = Company(name="Bad", brand_tint="red; background:url(x)")
+        with self.assertRaises(ValidationError):
+            company.full_clean()
+
+    def test_pages_paint_the_logo_area_in_the_house_colour(self):
+        job = make_job("Product Manager", company="Tinted Co")
+        Company.objects.filter(name="Tinted Co").update(brand_tint="#E6EFFC")
+        for url in [reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
+                    reverse("jobs:company_list"), reverse("jobs:company_detail", args=[job.company.pk])]:
+            self.assertContains(self.client.get(url), 'style="--tint: #E6EFFC"', msg_prefix=url)
+
+    def test_seed_picks_house_colours_after_the_import(self):
+        with patch("accounts.management.commands.seed.call_command") as called:
+            with self.settings(SEED_IMPORTS_REAL_JOBS=True):
+                call_command("seed", stdout=StringIO(), stderr=StringIO())
+        names = [c.args[0] for c in called.call_args_list]
+        self.assertEqual(names[-1], "pick_brand_tints")

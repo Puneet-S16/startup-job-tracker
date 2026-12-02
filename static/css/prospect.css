@@ -386,3 +386,8 @@ article.message { background: var(--p-well); border-color: var(--p-border); padd
 .logo-104 { --size: 104px; }
 .with-logo { display: flex; align-items: center; gap: 14px; }
 .with-logo > :not(.logo-tile) { min-width: 0; margin-bottom: 0; }
+
+/* ---- 8. Company house colours (issue #73) ---------------------------------------------------------- */
+/* --tint is set per company in the page (always a validated #RRGGBB). Only for logo areas and banners, never text or tags. */
+.tinted { background: var(--tint, var(--p-tint-fallback)); }
+article > header.tinted { border-bottom-color: transparent; }

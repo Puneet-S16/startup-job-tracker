@@ -49,7 +49,7 @@
     {# One card per job, so every detail and the Apply button fit on a phone screen. #}
     {% for job in jobs %}
       <article class="job">
-        <header class="with-logo">
+        <header class="with-logo tinted" style="--tint: {{ job.company.tint }}">
           {% include "includes/logo.html" with company=job.company size=44 %}
           <div>
             <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>

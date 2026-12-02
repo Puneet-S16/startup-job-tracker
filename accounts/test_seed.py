@@ -73,7 +73,7 @@ class SeedRealJobsTests(TestCase):
         with patch(self.CALL) as fake:
             out, _ = run_seed()
         commands = [call.args[0] for call in fake.call_args_list]
-        self.assertEqual(commands, ["import_companies", "import_jobs"])
+        self.assertEqual(commands, ["import_companies", "import_jobs", "pick_brand_tints"])  # tints: issue #73
         self.assertTrue(str(fake.call_args_list[0].args[1]).endswith("jobs/data/startups.csv"))
         self.assertIn("Seed complete", out)
 
@@ -104,7 +104,8 @@ class SeedRealJobsTests(TestCase):
             return [Posting(title="Product Manager", location="New York, NY",
                             apply_url=f"https://example.com/{board}/pm", posted_date=date(2026, 11, 30))]
 
-        with patch("jobs.management.commands.import_jobs.fetch_jobs", side_effect=fake_fetch):
+        with patch("jobs.management.commands.import_jobs.fetch_jobs", side_effect=fake_fetch), \
+                patch("jobs.tints.fetch_image", side_effect=TimeoutError("no network in tests")):
             run_seed()
             run_seed()  # twice: still no duplicates
         real = Company.objects.exclude(careers_url="")
