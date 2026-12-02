@@ -13,40 +13,54 @@ def saved_job_ids(user):
     return set(SavedJob.objects.filter(user=user).order_by().values_list("job_id", flat=True))
 
 
-def job_list(request):
-    """All jobs in one list, newest first, narrowed by optional filters in the URL.
+SEARCH_MAX_WORDS = 8  # a pasted paragraph shouldn't turn into dozens of database conditions
 
-    Filters: ?role=<role type>&location=<location>&stage=<company stage>. They combine
-    (a job must match every chosen filter). An unknown value is ignored, so an old or
-    mistyped link still shows jobs instead of an error. Public: logged-out visitors can browse too (#71).
+
+def picked(request, name, allowed):
+    """The values chosen for a multi-pick filter (e.g. ?role=product&role=strategy), in menu order.
+
+    Unknown values are dropped, so an old or mistyped link still shows jobs instead of an error."""
+    chosen = set(request.GET.getlist(name))
+    return [value for value in allowed if value in chosen]
+
+
+def job_list(request):
+    """All open jobs, newest first, narrowed by an optional keyword search and filters in the URL (#26, #76).
+
+    - ?q=<words>: every word must appear in the job title, the company name or the location (any case).
+    - ?role=…&role=…: role types; several can be picked, a job matches any of them. Same for ?stage=… (company stage).
+    - ?location=<location>: one location from the dropdown.
+    Search and filters combine (a job must match all of them) and live in the address, so a link can be shared.
+    Public: logged-out visitors can browse too (#71).
     """
     jobs = Job.objects.open().select_related("company")  # open jobs only; one query for jobs and their companies
     locations = list(Job.objects.open().order_by("location").values_list("location", flat=True).distinct())
 
-    role = request.GET.get("role", "")
-    if role not in Job.RoleType.values:
-        role = ""
+    q = " ".join(request.GET.get("q", "").split())[:100]
+    roles = picked(request, "role", Job.RoleType.values)
+    stages = picked(request, "stage", Company.Stage.values)
     location = request.GET.get("location", "")
     if location not in locations:
         location = ""
-    stage = request.GET.get("stage", "")
-    if stage not in Company.Stage.values:
-        stage = ""
 
-    if role:
-        jobs = jobs.filter(role_type=role)
+    for word in q.split()[:SEARCH_MAX_WORDS]:
+        jobs = jobs.filter(
+            Q(title__icontains=word) | Q(company__name__icontains=word) | Q(location__icontains=word)
+        )
+    if roles:
+        jobs = jobs.filter(role_type__in=roles)
+    if stages:
+        jobs = jobs.filter(company__stage__in=stages)
     if location:
         jobs = jobs.filter(location=location)
-    if stage:
-        jobs = jobs.filter(company__stage=stage)
 
     return render(request, "jobs/job_list.html", {
         "jobs": jobs,
         "role_choices": Job.RoleType.choices,
         "stage_choices": Company.Stage.choices,
         "locations": locations,
-        "selected": {"role": role, "location": location, "stage": stage},
-        "filters_active": bool(role or location or stage),
+        "selected": {"q": q, "roles": roles, "stages": stages, "location": location},
+        "filters_active": bool(q or roles or stages or location),
         # Which of these jobs I already saved, so their button says "Saved" instead of "Save" (issue #28).
         "saved_job_ids": saved_job_ids(request.user),
     })

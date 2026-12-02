@@ -116,13 +116,17 @@ class JobFilterTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return sorted(job.title for job in response.context["jobs"])
 
-    def test_page_has_three_dropdowns_with_their_options(self):
+    def test_page_has_role_and_stage_chips_and_a_location_dropdown(self):
+        # #76: Role and Stage are chips (checkboxes, so several can be picked); Location stays a dropdown.
         response = self.client.get("/jobs/")
-        for name in ["role", "location", "stage"]:
-            self.assertContains(response, f'<select name="{name}">')
-        for option in ["Product", "Operations", "Strategy", "VC / Investing", "Other",
-                       "New York, NY", "Boston, MA",
-                       "Pre-seed", "Seed", "Series A", "Series B+"]:
+        for value, label in [("product", "Product"), ("operations", "Operations"), ("strategy", "Strategy"),
+                             ("vc_investing", "VC / Investing"), ("other", "Other")]:
+            self.assertContains(response, f'<input type="checkbox" name="role" value="{value}">{label}</label>')
+        for value, label in [("pre_seed", "Pre-seed"), ("seed", "Seed"), ("series_a", "Series A"),
+                             ("series_b_plus", "Series B+")]:
+            self.assertContains(response, f'<input type="checkbox" name="stage" value="{value}">{label}</label>')
+        self.assertContains(response, '<select name="location">')
+        for option in ["New York, NY", "Boston, MA"]:
             self.assertContains(response, f">{option}</option>")
 
     def test_no_filters_shows_every_job_and_no_clear_link(self):
@@ -148,14 +152,16 @@ class JobFilterTests(TestCase):
                          ["Seed Ops in Boston"])
 
     def test_chosen_filters_stay_selected_so_the_url_can_be_shared(self):
-        response = self.client.get("/jobs/?role=product&stage=seed")
-        self.assertContains(response, '<option value="product" selected>Product</option>', html=True)
-        self.assertContains(response, '<option value="seed" selected>Seed</option>', html=True)
+        response = self.client.get("/jobs/?role=product&stage=seed&location=Boston%2C+MA")
+        self.assertContains(response, 'name="role" value="product" checked>')
+        self.assertContains(response, 'name="role" value="operations">')
+        self.assertContains(response, 'name="stage" value="seed" checked>')
+        self.assertContains(response, '<option value="Boston, MA" selected>Boston, MA</option>', html=True)
         self.assertContains(response, '<form method="get" action="/jobs/" id="job-filters"')
 
     def test_clear_filters_link_goes_back_to_the_full_list(self):
         response = self.client.get("/jobs/?role=product")
-        self.assertContains(response, '<a href="/jobs/" id="clear-filters">Clear filters</a>', html=True)
+        self.assertContains(response, '<a href="/jobs/" id="clear-filters" class="filter-clear">Clear filters</a>', html=True)
 
     def test_no_results_message(self):
         response = self.client.get("/jobs/?role=vc_investing")
@@ -604,3 +610,69 @@ class JobListDesignTests(TestCase):
         self.client.force_login(user)
         html = self.client.get(reverse("jobs:list")).content.decode()
         self.assertIn('class="save-icon is-saved saved-label"', html)
+
+
+class JobSearchTests(TestCase):
+    """Issue #76: keyword search, several chips per group, all in the address and applied by the server."""
+
+    def setUp(self):
+        Company.objects.create(name="Ramp", stage=Company.Stage.SERIES_B_PLUS)
+        Company.objects.create(name="Seedling AI", stage=Company.Stage.SEED)
+        Company.objects.create(name="Tidewater Ventures", stage=Company.Stage.PRE_SEED)
+        make_job("Chief of Staff", company="Ramp", location="New York, NY", role_type=Job.RoleType.STRATEGY)
+        make_job("Product Manager", company="Seedling AI", location="Boston, MA", role_type=Job.RoleType.PRODUCT)
+        make_job("Investment Associate", company="Tidewater Ventures", location="New Haven, CT",
+                 role_type=Job.RoleType.VC_INVESTING)
+
+    def titles(self, query):
+        response = self.client.get("/jobs/" + query)
+        self.assertEqual(response.status_code, 200)
+        return sorted(job.title for job in response.context["jobs"])
+
+    def test_search_matches_title_company_or_city_in_any_case(self):
+        self.assertEqual(self.titles("?q=chief"), ["Chief of Staff"])
+        self.assertEqual(self.titles("?q=RAMP"), ["Chief of Staff"])
+        self.assertEqual(self.titles("?q=new"), ["Chief of Staff", "Investment Associate"])
+        self.assertEqual(self.titles("?q=boston"), ["Product Manager"])
+
+    def test_every_word_must_match_somewhere(self):
+        self.assertEqual(self.titles("?q=product+boston"), ["Product Manager"])
+        self.assertEqual(self.titles("?q=product+haven"), [])
+
+    def test_search_box_keeps_the_words_and_shows_a_clear_link(self):
+        response = self.client.get("/jobs/?q=++ramp++")
+        self.assertContains(response, 'name="q" value="ramp"')
+        self.assertContains(response, 'id="clear-filters"')
+        self.assertContains(response, "1 open role matches your filters")
+
+    def test_no_match_message_names_the_search(self):
+        response = self.client.get("/jobs/?q=astronaut")
+        self.assertContains(response, "No jobs match &ldquo;astronaut&rdquo;.")
+
+    def test_several_roles_and_several_stages(self):
+        self.assertEqual(self.titles("?role=strategy&role=product"), ["Chief of Staff", "Product Manager"])
+        self.assertEqual(self.titles("?stage=seed&stage=pre_seed"), ["Investment Associate", "Product Manager"])
+        self.assertEqual(self.titles("?role=strategy&role=product&stage=seed"), ["Product Manager"])
+
+    def test_search_and_filters_combine(self):
+        self.assertEqual(self.titles("?q=new&role=vc_investing"), ["Investment Associate"])
+        self.assertEqual(self.titles("?q=new&location=New+York%2C+NY"), ["Chief of Staff"])
+
+    def test_unknown_values_are_dropped_but_known_ones_still_apply(self):
+        self.assertEqual(self.titles("?role=astronaut&role=strategy&stage=ipo"), ["Chief of Staff"])
+
+    def test_search_text_is_escaped(self):
+        response = self.client.get("/jobs/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_query_count_does_not_grow_with_search_words(self):
+        with self.assertNumQueries(2):
+            self.client.get("/jobs/?q=a+b+c+d&role=product&role=strategy&stage=seed")
+
+    def test_home_search_box_and_role_chips_lead_here(self):
+        home = self.client.get(reverse("home")).content.decode()
+        self.assertRegex(home, r'<form[^>]*action="/jobs/"')
+        self.assertIn('name="q"', home)
+        self.assertIn('href="/jobs/?role=product"', home)
+        self.assertEqual(self.titles("?role=product"), ["Product Manager"])
