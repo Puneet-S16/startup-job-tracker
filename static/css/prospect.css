@@ -1,0 +1,351 @@
+/* Prospect theme (issue #70). Spec: design/design_handoff_prospect_redesign/README.md, direction 2a.
+   Loaded after Pico CSS: first we change Pico's settings (its "variables"), then add a few Prospect pieces.
+   Light mode only. Breakpoints: phone up to 640px, tablet 641-1023px, laptop 1024px and up. */
+
+/* ---- 1. Design tokens --------------------------------------------------------------------------- */
+:root {
+  --p-ink: #0B0D10;            /* text, main buttons, icons */
+  --p-ink-hover: #24272C;      /* main button on hover */
+  --p-grey: #5F646B;           /* secondary text (5.9:1 on white) */
+  --p-body: #22252A;           /* long text, e.g. job descriptions */
+  --p-border: #E3E6EA;         /* card and input borders, dividers */
+  --p-border-strong: #D5D9DE;  /* secondary buttons, hovered cards */
+  --p-well: #F4F6F9;           /* sidebar, neutral tags, search well */
+  --p-filter: #EEF3F8;         /* filter panel */
+  --p-filter-divider: #CFD9E5;
+  --p-blue: #00356B;           /* Yale blue: selection, accent links, active menu item, "Saved" */
+  --p-green: #1A7F4B;          /* "▲ n open" */
+  --p-live: #1E9E5A;           /* dot before "Hiring now" */
+  --p-white: #FFFFFF;
+  --p-tint-fallback: #F4F6F9;  /* company house colour when none is set */
+  --p-radius: 10px;            /* buttons, inputs, menu items, small logo tiles */
+  --p-radius-card: 16px;       /* cards, job rows, filter panel */
+  --p-radius-big: 28px;        /* big boxes, banners, the white sheet over photos */
+  --p-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --p-font-display: "Inter Tight", "Inter", system-ui, -apple-system, sans-serif;
+  --p-tabbar-height: 72px;
+
+  /* Keep text the same size on every screen (Pico grows it on wide screens; the design uses fixed sizes). */
+  --pico-font-size: 100%;
+}
+
+/* ---- 2. Pico settings (light theme). The selector is specific enough to beat Pico's own. ---------- */
+:root[data-theme="light"] {
+  --pico-font-family: var(--p-font);
+  --pico-font-family-sans-serif: var(--p-font);
+  --pico-line-height: 1.5;
+  --pico-font-weight: 400;
+  --pico-border-radius: var(--p-radius);
+  --pico-outline-width: 2px;
+  --pico-spacing: 1rem;
+  --pico-typography-spacing-vertical: 1rem;
+  --pico-form-element-spacing-vertical: 0.6875rem;  /* 11px */
+  --pico-form-element-spacing-horizontal: 0.875rem; /* 14px */
+  --pico-transition: 0.15s ease-in-out;
+
+  --pico-background-color: var(--p-white);
+  --pico-color: var(--p-ink);
+  --pico-text-selection-color: rgba(0, 53, 107, 0.15);
+  --pico-muted-color: var(--p-grey);
+  --pico-muted-border-color: var(--p-border);
+  --pico-h1-color: var(--p-ink);
+  --pico-h2-color: var(--p-ink);
+  --pico-h3-color: var(--p-ink);
+  --pico-h4-color: var(--p-ink);
+  --pico-h5-color: var(--p-ink);
+  --pico-h6-color: var(--p-ink);
+
+  /* "primary" = black main buttons and ink links */
+  --pico-primary: var(--p-ink);
+  --pico-primary-background: var(--p-ink);
+  --pico-primary-border: var(--p-ink);
+  --pico-primary-underline: rgba(11, 13, 16, 0.35);
+  --pico-primary-hover: var(--p-ink);
+  --pico-primary-hover-background: var(--p-ink-hover);
+  --pico-primary-hover-border: var(--p-ink-hover);
+  --pico-primary-hover-underline: var(--p-ink);
+  --pico-primary-focus: rgba(0, 53, 107, 0.3);
+  --pico-primary-inverse: var(--p-white);
+
+  /* "secondary" = white outline buttons */
+  --pico-secondary: var(--p-grey);
+  --pico-secondary-background: var(--p-white);
+  --pico-secondary-border: var(--p-border-strong);
+  --pico-secondary-underline: rgba(95, 100, 107, 0.4);
+  --pico-secondary-hover: var(--p-ink);
+  --pico-secondary-hover-background: var(--p-well);
+  --pico-secondary-hover-border: #C4CAD1;
+  --pico-secondary-hover-underline: var(--p-ink);
+  --pico-secondary-focus: rgba(0, 53, 107, 0.3);
+  --pico-secondary-inverse: var(--p-ink);
+
+  --pico-contrast: var(--p-ink);
+  --pico-contrast-background: var(--p-ink);
+  --pico-contrast-border: var(--p-ink);
+  --pico-contrast-hover-background: var(--p-ink-hover);
+  --pico-contrast-inverse: var(--p-white);
+
+  --pico-form-element-background-color: var(--p-white);
+  --pico-form-element-selected-background-color: var(--p-well);
+  --pico-form-element-border-color: var(--p-border);
+  --pico-form-element-color: var(--p-ink);
+  --pico-form-element-placeholder-color: #80868E;
+  --pico-form-element-active-background-color: var(--p-white);
+  --pico-form-element-active-border-color: var(--p-blue);
+  --pico-form-element-focus-color: rgba(0, 53, 107, 0.2);
+
+  --pico-card-background-color: var(--p-white);
+  --pico-card-border-color: var(--p-border);
+  --pico-card-box-shadow: none;
+  --pico-card-sectioning-background-color: var(--p-well);
+  --pico-mark-background-color: #FFF0D1;
+  --pico-mark-color: #7F4E00;
+}
+
+/* ---- 3. Base text --------------------------------------------------------------------------------- */
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--p-font); font-size: 16px; color: var(--p-ink); background: var(--p-white); }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--p-font-display);
+  font-weight: 700;
+  color: var(--p-ink);
+}
+h1 { font-size: 48px; line-height: 1; letter-spacing: -0.045em; margin-bottom: 0.5em; }
+h2 { font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; }
+h3 { font-size: 19px; line-height: 1.2; letter-spacing: -0.015em; }
+h4, h5, h6 { font-size: 16px; line-height: 1.3; letter-spacing: -0.01em; }
+hgroup > p, hgroup > :not(:first-child):last-child { color: var(--p-grey); font-size: 16px; }
+small, .meta { color: var(--p-grey); font-size: 13px; }
+
+/* Links: ink, underlined 3px below the text. Accent links are Yale blue. */
+a { text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+a.link-accent, .link-accent a { color: var(--p-blue); text-decoration-color: rgba(0, 53, 107, 0.4); }
+
+/* Focus: a 2px Yale blue ring, 2px away, on everything you can click or type in. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--p-blue);
+  outline-offset: 2px;
+}
+
+/* Cards: borders, no shadows. */
+article {
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+  box-shadow: none;
+}
+
+/* Buttons: Inter 600 15px, 10px corners. Pico's "secondary" becomes a white button with a grey border. */
+button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"] {
+  font-family: var(--p-font);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.2;
+  border-radius: var(--p-radius);
+  padding: 11px 16px;
+}
+:is(button, [role="button"]).outline:not(.secondary) { --pico-color: var(--p-ink); --pico-border-color: var(--p-border-strong); }
+
+/* A link that looks like the black main button (e.g. "Sign up"). */
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--p-ink);
+  color: var(--p-white);
+  font: 600 15px/1.2 var(--p-font);
+  padding: 11px 16px;
+  border-radius: var(--p-radius);
+  text-decoration: none;
+  border: 1px solid var(--p-ink);
+}
+.button-primary:hover { background: var(--p-ink-hover); border-color: var(--p-ink-hover); color: var(--p-white); }
+.button-small { font-size: 14px; padding: 8px 13px; }
+.text-link { color: var(--p-ink); font: 500 14px var(--p-font); text-decoration: none; }
+.text-link:hover { text-decoration: underline; }
+
+/* Inputs */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"], [type="reset"]), select, textarea {
+  border-radius: var(--p-radius);
+  font-size: 16px;  /* 16px stops iPhones from zooming in when you tap a field */
+}
+
+/* ---- 4. Tags, chips and status pills -------------------------------------------------------------- */
+/* Tag: a neutral fact (stage, role type, location). Never coloured by company. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  background: var(--p-well);
+  color: var(--p-ink);
+  font: 500 12px/1.3 var(--p-font);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tag-outline { background: var(--p-white); border: 1px solid var(--p-border); font-size: 13px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Chip: a filter you can switch on and off. Selected = Yale blue. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--p-white);
+  color: var(--p-ink);
+  border: 1px solid var(--p-border);
+  font: 500 14px/1.2 var(--p-font);
+  padding: 8px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--p-border-strong); color: var(--p-ink); }
+.chip[aria-pressed="true"], .chip.is-selected { background: var(--p-blue); border-color: var(--p-blue); color: var(--p-white); }
+
+/* Tracker statuses: the only other coloured pills. Always include the word, never colour alone. */
+.status { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 var(--p-font); padding: 5px 10px; border-radius: 999px; }
+.status-saved { background: #EFEFEF; color: #3D3D3D; }
+.status-applied { background: #E3EDFF; color: #1A4FB0; }
+.status-interviewing { background: #FFF0D1; color: #7F4E00; }
+.status-offer { background: #DDF5E6; color: #146C3C; }
+.status-rejected { background: #FBE4E4; color: #9B2C2C; }
+
+/* ---- 5. Page layout: sidebar (laptop), top bar + tab bar (phone and tablet) ----------------------- */
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--p-white); padding: 8px 12px; border-radius: var(--p-radius); }
+.skip-link:focus { left: 8px; }
+
+.icon { flex-shrink: 0; display: block; }
+.wordmark {
+  font: 700 22px/1 var(--p-font-display);
+  letter-spacing: -0.04em;
+  color: var(--p-ink);
+  text-decoration: none;
+}
+.wordmark:hover { color: var(--p-ink); text-decoration: none; }
+
+.app { min-height: 100vh; }
+.app-main { min-width: 0; }
+.page { max-width: 1120px; padding: 24px 16px calc(var(--p-tabbar-height) + 32px); }
+
+/* The sidebar is hidden on phones and tablets. */
+.sidebar { display: none; }
+
+/* Top bar (phones and tablets) */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--p-border);
+  background: var(--p-white);
+}
+.topbar .wordmark { font-size: 20px; }
+.topbar-actions { display: flex; align-items: center; gap: 14px; }
+.topbar-actions > * { flex: none; }  /* never squeeze the buttons */
+.topbar-actions form { margin: 0; }
+.icon-button, button.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  background: var(--p-white);
+  color: var(--p-ink);
+}
+.icon-button:hover { border-color: var(--p-border-strong); background: var(--p-well); color: var(--p-ink); }
+
+/* Tab bar (phones and tablets): Home, Jobs, Companies, For you, Tracker, fixed to the bottom. */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  background: var(--p-white);
+  border-top: 1px solid var(--p-border);
+  padding: 10px 0 max(22px, env(safe-area-inset-bottom));
+}
+.tabbar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--p-grey);
+  font: 500 11px/1.2 var(--p-font);
+  text-decoration: none;
+  margin: 0;
+  padding: 0;
+}
+.tabbar a[aria-current="page"] { color: var(--p-blue); }
+.tabbar a:hover { color: var(--p-ink); }
+.tabbar a[aria-current="page"]:hover { color: var(--p-blue); }
+
+/* Menu items (sidebar) */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-grey);
+  font: 500 15px/1.2 var(--p-font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nav-item:hover { color: var(--p-ink); background: rgba(255, 255, 255, 0.6); text-decoration: none; }
+.nav-item[aria-current="page"] { background: var(--p-white); color: var(--p-blue); }
+
+@media (min-width: 1024px) {
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 24px 14px;
+    background: var(--p-well);
+    border-right: 1px solid var(--p-border);
+  }
+  .sidebar .wordmark { padding: 0 10px 22px; }
+  .side-nav { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .side-account { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+  .side-account form { margin: 0; }
+  .side-account .button-primary { margin-top: 8px; }
+  .topbar, .tabbar { display: none; }
+  .page { padding: 40px 48px 64px; }
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 32px; line-height: 1.02; }
+  h2 { font-size: 24px; }
+}
+
+/* ---- 6. Small shared pieces ------------------------------------------------------------------------ */
+article.message { background: var(--p-well); border-color: var(--p-border); padding: 12px 16px; font-size: 15px; }
+
+/* A row of buttons or links side by side, wrapping on phones (e.g. Apply + Save, View posting + Remove). */
+.button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.button-row form { margin: 0; }
+.button-row button, .button-row [role="button"] { width: auto; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

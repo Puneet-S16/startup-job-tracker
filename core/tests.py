@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, timedelta
 from unittest import mock
 
@@ -27,6 +28,74 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, 'name="viewport"')
         self.assertContains(response, "pico")
+
+
+class ThemeAndNavigationTests(TestCase):
+    """The Prospect theme and menu shared by every page (issue #70)."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(email="nav@example.com", password="s3cure-pass-123")
+
+    def test_site_is_called_prospect_and_loads_fonts_and_stylesheet(self):
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn("<title>Prospect</title>", html)
+        self.assertIn('class="wordmark"', html)
+        self.assertIn("/static/css/prospect.css", html)
+        self.assertIn("family=Inter+Tight", html)
+        self.assertIn('data-theme="light"', html)  # light mode only
+        self.assertNotIn("Funky Lobsters", html)
+
+    def test_stylesheet_is_served(self):
+        from django.contrib.staticfiles import finders
+
+        path = finders.find("css/prospect.css")
+        self.assertIsNotNone(path)
+        with open(path) as f:
+            css = f.read()
+        for token in ["#0B0D10", "#00356B", "#F4F6F9", "Inter Tight"]:
+            self.assertIn(token, css)
+
+    def test_menu_has_five_items_in_sidebar_and_tab_bar(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        for name in ["home", "jobs:list", "jobs:company_list", "recommendations:list", "tracker:list"]:
+            # once in the laptop sidebar, once in the phone tab bar
+            self.assertGreaterEqual(html.count(f'href="{reverse(name)}"'), 2, name)
+        self.assertIn('class="sidebar"', html)
+        self.assertIn('class="tabbar"', html)
+
+    def test_current_page_is_highlighted(self):
+        self.client.force_login(self.user)
+        cases = {
+            reverse("jobs:list"): reverse("jobs:list"),
+            reverse("jobs:company_list"): reverse("jobs:company_list"),
+            reverse("tracker:list"): reverse("tracker:list"),
+            reverse("home"): reverse("home"),
+        }
+        for page, active_href in cases.items():
+            html = self.client.get(page).content.decode()
+            current = re.findall(r'href="([^"]+)" aria-current="page"', html)
+            self.assertEqual(set(current), {active_href}, page)
+            self.assertEqual(len(current), 2, page)  # sidebar and tab bar
+
+    def test_logged_in_menu_has_profile_and_log_out(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(f'href="{reverse("profiles:edit")}"', html)
+        self.assertIn(f'action="{reverse("logout")}"', html)
+        self.assertNotIn(f'href="{reverse("signup")}" ', html.split('<main')[0].split('class="sidebar"')[1])
+
+    def test_logged_out_menu_has_log_in_and_sign_up(self):
+        html = self.client.get(reverse("jobs:company_list"), follow=True).content.decode()
+        layout = html.split("<main")[0]  # the menus, not the page itself
+        self.assertIn(f'href="{reverse("login")}"', layout)
+        self.assertIn(f'href="{reverse("signup")}"', layout)
+        self.assertNotIn(f'action="{reverse("logout")}"', layout)
+
+    def test_log_out_button_works(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("logout"))
+        self.assertNotIn("_auth_user_id", self.client.session)
 
 
 class HomeNewestJobsTests(TestCase):
