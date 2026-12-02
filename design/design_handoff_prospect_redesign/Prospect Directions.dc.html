@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EDEDEB;font-family:Inter,system-ui,sans-serif;color:#0A0A0A;-webkit-font-smoothing:antialiased}
+a{color:#0A0A0A;text-decoration:underline;text-underline-offset:3px}
+a:hover{color:#1D6FE0}
+input{font-family:inherit}
+@keyframes prospect-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+</helmet>
+<section id="turn-2" style="padding:80px 80px 0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:8px;max-width:960px">
+<div style="font:600 14px Inter;color:#6B6B6B">Turn 2 · combined direction</div>
+<h1 style="margin:0;font:700 64px/1 'Inter Tight';letter-spacing:-0.04em">2a: the view, with house colours</h1>
+<p style="margin:0;font:400 18px/1.5 Inter;color:#3D3D3D;max-width:820px">Home page and phone from <a href="#1c">1c</a>, with a moving "Hiring now" ticker. The job list uses more company colour, and the company/job page uses the logo-colour banner from <a href="#1b">1b</a>. Yale blue (#00356B) marks selected filters and links; buttons stay black.</p>
+</div>
+<div id="2a" style="display:flex;gap:40px;align-items:flex-start">
+<div style="width:1280px;flex-shrink:0;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:-28px"><span style="background:#0A0A0A;color:#fff;font:700 15px 'Inter Tight';padding:6px 12px;border-radius:999px">2a</span><span style="font:500 13px Inter;color:#6B6B6B">Home · logged out · 1280</span></div>
+<div style="border-radius:16px;overflow:hidden;background:#fff">
+<div style="height:640px;padding:24px 40px 0;display:flex;justify-content:center;align-items:flex-start;background:#B9A58A url(https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=2600&q=80&auto=format&fit=crop) center 50%/cover no-repeat">
+<div style="background:#fff;border-radius:16px;padding:8px 8px 8px 20px;display:flex;align-items:center;gap:40px;box-shadow:0 8px 30px rgba(0,0,0,0.15)">
+<span style="font:700 20px 'Inter Tight';letter-spacing:-0.04em">Prospect</span>
+<div style="display:flex;gap:24px;font:500 14px Inter"><span>Jobs</span><span>Companies</span><span>For you</span></div>
+<div style="display:flex;gap:6px;align-items:center;font:500 14px Inter"><span style="padding:9px 12px">Log in</span><span style="background:#0B0D10;color:#fff;padding:9px 14px;border-radius:10px">Sign up</span></div>
+</div>
+</div>
+<div style="position:relative;margin-top:-28px;background:#fff;border-radius:28px 28px 0 0;padding:64px 64px 56px;display:flex;flex-direction:column;align-items:center">
+<h1 style="margin:0;font:700 88px/0.94 'Inter Tight';letter-spacing:-0.05em;text-align:center;max-width:900px">Startup and VC jobs for Yale students</h1>
+<p style="margin:20px 0 32px;font:400 18px/1.5 Inter;color:#5F646B;text-align:center;max-width:520px">Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+<div style="width:760px;background:#F4F6F9;border:1px solid #E3E6EA;border-radius:20px;padding:8px;display:flex;align-items:center;gap:8px">
+<div style="flex:1;background:#fff;border:1px solid #E3E6EA;border-radius:14px;padding:15px 16px;display:flex;align-items:center;gap:10px;font:400 17px Inter;color:#5F646B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<span style="background:#0B0D10;color:#fff;font:600 15px Inter;padding:17px 26px;border-radius:12px">Search</span>
+</div>
+<div style="display:flex;gap:8px;padding-top:16px"><sc-for list="{{ roles }}" as="r" hint-placeholder-count="4"><span style="font:500 14px Inter;padding:8px 14px;border-radius:999px;border:1px solid #E3E6EA">{{ r }}</span></sc-for></div>
+<div style="width:100%;margin-top:64px;border-top:1px solid #E3E6EA;border-bottom:1px solid #E3E6EA;display:flex;align-items:center">
+<div style="flex-shrink:0;display:flex;align-items:center;gap:8px;padding:18px 24px 18px 0;border-right:1px solid #E3E6EA;font:600 14px Inter"><i style="width:8px;height:8px;border-radius:50%;background:#1E9E5A"></i>Hiring now</div>
+<div style="flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)">{{ ticker }}</div>
+</div>
+<div style="width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:56px 0 18px">
+<h2 style="margin:0;font:700 36px/1 'Inter Tight';letter-spacing:-0.04em">Latest jobs</h2>
+<a href="#2a" style="font:500 15px Inter;color:#00356B">See all 128 jobs</a>
+</div>
+<div style="width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{ jobs3 }}" as="j" hint-placeholder-count="3">
+<div style="border:1px solid #E3E6EA;border-radius:16px;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:{{ j.tint }};padding:14px;display:flex;gap:12px;align-items:center"><img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:7px;object-fit:contain"><div style="min-width:0"><div style="font:700 15px 'Inter Tight'">{{ j.co }}</div><div style="font:400 13px Inter;color:#2E2E2E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.desc }}</div></div></div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="font:700 19px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:400 13px Inter;color:#5F646B">{{ j.locShort }} · {{ j.posted }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="width:100%;font:400 12px Inter;color:#5F646B;padding-top:20px">Photo: Golden Gate Bridge and the Bay, Unsplash</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job list, option 1 · photo runs edge to edge behind the page, sheet rises over it · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;display:flex;height:1120px">
+<div style="width:220px;padding:24px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0;background:#F4F6F9;border-right:1px solid #E3E6EA">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;overflow:hidden">
+<div style="height:240px;background:#7F95B0 url(https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=2400&q=80&auto=format&fit=crop) center 55%/cover no-repeat"></div>
+<div style="position:relative;margin-top:-28px;background:#fff;border-radius:28px 28px 0 0;padding:32px 36px 28px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="margin:0;font:700 48px/1 'Inter Tight';letter-spacing:-0.045em">Startup jobs</h1><span style="font:400 14px Inter;color:#5F646B">38 roles · Newest first</span></div>
+<div style="background:#EEF3F8;border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #DCE4EE;border-radius:10px;padding:11px 14px;font:400 15px Inter;color:#5F646B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<div style="display:flex;gap:6px;align-items:center;padding:2px 4px;flex-wrap:wrap">
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Role</span>
+<sc-for list="{{ rolesC }}" as="r" hint-placeholder-count="4"><span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid {{ r.bd }};background:{{ r.bg }};color:{{ r.c }}">{{ r.label }}</span></sc-for>
+<span style="width:1px;height:20px;background:#CFD9E5;margin:0 8px"></span>
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Stage</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #00356B;background:#00356B;color:#fff">Series B, C+</span>
+<span style="width:1px;height:20px;background:#CFD9E5;margin:0 8px"></span>
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Location</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #E3E6EA;background:#fff">Anywhere ▾</span>
+</div>
+</div>
+<div style="padding-top:8px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="8">
+<div style="border:1px solid #E3E6EA;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:76px minmax(0,1.15fr) minmax(0,1fr) 92px 38px;gap:20px;align-items:center;padding-right:14px">
+<div style="background:{{ j.tint }};align-self:stretch;display:grid;place-items:center;min-height:74px"><img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:7px;object-fit:contain"></div>
+<div style="display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px 0">
+<div style="font:700 18px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="font:400 14px Inter;color:#5F646B"><span style="font-weight:600;color:#0B0D10">{{ j.co }}</span> · {{ j.desc }}</div>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.stage }}</span><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.role }}</span><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.loc }}</span></div>
+<div style="font:400 13px Inter;color:#5F646B;text-align:right">{{ j.posted }}</div>
+<div style="width:38px;height:38px;border-radius:10px;border:1px solid #E3E6EA;display:grid;place-items:center;background:{{ j.saveBgC }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{ j.saveFillC }}" stroke="{{ j.saveStrokeC }}" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job list, option 2 · photo sits next to the title · 1280</div>
+<div style="background:#F4F6F9;border-radius:16px;overflow:hidden;display:flex;height:1080px;padding:10px 10px 10px 0">
+<div style="width:220px;padding:14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;background:#fff;border-radius:20px;border:1px solid #E3E6EA;padding:28px;overflow:hidden">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:28px;margin-bottom:24px">
+<div style="display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding-bottom:4px">
+<span style="font:600 13px Inter;color:#00356B">38 open roles</span>
+<h1 style="margin:0;font:700 64px/0.95 'Inter Tight';letter-spacing:-0.05em">Startup jobs</h1>
+<p style="margin:0;font:400 16px/1.5 Inter;color:#5F646B">Startups and funds hiring MBAs, newest first.</p>
+</div>
+<div style="height:176px;border-radius:20px;background:#B9A58A url(https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=2000&q=80&auto=format&fit=crop) center 50%/cover no-repeat"></div>
+</div>
+<div style="background:#EEF3F8;border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #DCE4EE;border-radius:10px;padding:11px 14px;font:400 15px Inter;color:#5F646B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<div style="display:flex;gap:6px;align-items:center;padding:2px 4px;flex-wrap:wrap">
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Role</span>
+<sc-for list="{{ rolesC }}" as="r" hint-placeholder-count="4"><span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid {{ r.bd }};background:{{ r.bg }};color:{{ r.c }}">{{ r.label }}</span></sc-for>
+<span style="width:1px;height:20px;background:#CFD9E5;margin:0 8px"></span>
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Stage</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #00356B;background:#00356B;color:#fff">Series B, C+</span>
+<span style="width:1px;height:20px;background:#CFD9E5;margin:0 8px"></span>
+<span style="font:600 12px Inter;color:#00356B;margin-right:4px">Location</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #E3E6EA;background:#fff">Anywhere ▾</span>
+</div>
+</div>
+<div style="padding-top:20px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="8">
+<div style="border:1px solid #E3E6EA;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:76px minmax(0,1.15fr) minmax(0,1fr) 92px 38px;gap:20px;align-items:center;padding-right:14px">
+<div style="background:{{ j.tint }};align-self:stretch;display:grid;place-items:center;min-height:74px"><img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:7px;object-fit:contain"></div>
+<div style="display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px 0">
+<div style="font:700 18px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="font:400 14px Inter;color:#5F646B"><span style="font-weight:600;color:#0B0D10">{{ j.co }}</span> · {{ j.desc }}</div>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.stage }}</span><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.role }}</span><span style="font:500 12px Inter;padding:4px 10px;background:#F4F6F9;border-radius:999px">{{ j.loc }}</span></div>
+<div style="font:400 13px Inter;color:#5F646B;text-align:right">{{ j.posted }}</div>
+<div style="width:38px;height:38px;border-radius:10px;border:1px solid #E3E6EA;display:grid;place-items:center;background:{{ j.saveBgC }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{ j.saveFillC }}" stroke="{{ j.saveStrokeC }}" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job page · 1280</div>
+<div style="background:#F4F6F9;border-radius:16px;overflow:hidden;display:flex;padding:10px 10px 10px 0">
+<div style="width:220px;padding:14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;background:#fff;border-radius:20px;border:1px solid #E3E6EA;padding:12px 12px 56px">
+<div style="background:{{ feat.tint }};border-radius:28px;padding:28px 32px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;justify-content:space-between;font:500 14px Inter"><span>← All jobs</span><span>ramp.com ↗</span></div>
+<div style="display:flex;align-items:center;gap:20px">
+<img src="{{ feat.logo }}" alt="" style="width:104px;height:104px;border-radius:26px;background:#fff;padding:16px;object-fit:contain">
+<div><div style="font:700 30px 'Inter Tight';letter-spacing:-0.03em">Ramp</div><div style="font:400 16px Inter;color:#2E2E2E">Finance automation for businesses · Series C+ · New York, NY</div></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;padding:36px 24px 0">
+<div>
+<h1 style="margin:0 0 16px;font:700 56px/0.98 'Inter Tight';letter-spacing:-0.045em">Strategy &amp; Operations Associate</h1>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E3E6EA;border-radius:999px">Operations</span><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E3E6EA;border-radius:999px">New York, NY</span><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E3E6EA;border-radius:999px">Series C+</span><span style="font:400 13px Inter;padding:5px 4px;color:#5F646B">Posted 2 days ago</span></div>
+<div style="max-width:640px;font:400 17px/1.65 Inter;color:#22252A;padding-top:32px">
+<h2 style="margin:0 0 14px;font:700 28px 'Inter Tight';letter-spacing:-0.03em">About the job</h2>
+<p style="margin:0 0 16px">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations the leadership team can act on.</p>
+<p style="margin:0">In your first six months you'll own the quarterly planning process, build the model behind a new pricing tier, and run short projects straight from the founders.</p>
+</div>
+</div>
+<div style="border:1px solid #E3E6EA;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;align-self:start">
+<span style="background:#0B0D10;color:#fff;padding:14px;border-radius:10px;font:600 15px Inter;text-align:center">Apply on company site ↗</span>
+<span style="border:1px solid #D5D9DE;padding:13px;border-radius:10px;font:600 15px Inter;text-align:center">Save job</span>
+<div style="font:400 13px/1.5 Inter;color:#5F646B;padding-top:6px">Saved jobs go to your <a href="#2a" style="color:#00356B">tracker</a>, so you can move them to Applied once you've sent it.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="width:395px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;padding-top:40px">
+<div style="font:500 13px Inter;color:#6B6B6B">Phone · home</div>
+<div style="width:395px;height:812px;border:10px solid #0B0D10;border-radius:52px;background:#B9A58A url(https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=900&q=80&auto=format&fit=crop) center top/auto 360px no-repeat;overflow:hidden;display:flex;flex-direction:column">
+<div style="margin:16px 14px 0;background:#fff;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font:700 18px 'Inter Tight';letter-spacing:-0.04em">Prospect</span><span style="font:600 13px Inter;background:#0B0D10;color:#fff;padding:7px 12px;border-radius:10px">Sign up</span></div>
+<div style="margin-top:150px;flex:1;background:#fff;border-radius:28px 28px 0 0;padding:28px 0 0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+<h1 style="margin:0 20px;font:700 38px/0.98 'Inter Tight';letter-spacing:-0.045em;text-align:center">Startup and VC jobs for Yale students</h1>
+<div style="margin:0 20px;display:flex;align-items:center;gap:8px;border:1px solid #D5D9DE;border-radius:14px;padding:13px 14px;font:400 15px Inter;color:#5F646B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles or companies</div>
+<div style="border-top:1px solid #E3E6EA;border-bottom:1px solid #E3E6EA;overflow:hidden">{{ tickerSm }}</div>
+<div style="padding:0 20px;display:flex;flex-direction:column;gap:14px">
+<div style="font:600 15px Inter">Latest jobs</div>
+<sc-for list="{{ jobs3 }}" as="j" hint-placeholder-count="3"><div style="display:flex;gap:12px;align-items:center"><span style="width:44px;height:44px;border-radius:12px;background:{{ j.tint }};display:grid;place-items:center;flex-shrink:0"><img src="{{ j.logo }}" alt="" style="width:26px;height:26px;object-fit:contain"></span><div><div style="font:600 15px 'Inter Tight'">{{ j.title }}</div><div style="font:400 13px Inter;color:#5F646B">{{ j.co }} · {{ j.posted }}</div></div></div></sc-for>
+</div>
+</div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E3E6EA;padding:10px 0 22px;background:#fff">
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px Inter;color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+</div>
+<div style="font:500 13px Inter;color:#6B6B6B;padding-top:30px">Phone · job page</div>
+<div style="width:395px;height:812px;border:10px solid #0B0D10;border-radius:52px;background:#fff;overflow:hidden;display:flex;flex-direction:column">
+<div style="flex:1;overflow:hidden;padding:12px">
+<div style="background:{{ feat.tint }};border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:500 14px Inter">← Jobs</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+<img src="{{ feat.logo }}" alt="" style="width:64px;height:64px;border-radius:16px;background:#fff;padding:10px;object-fit:contain">
+<div><div style="font:700 17px 'Inter Tight'">Ramp</div><div style="font:400 14px Inter;color:#2E2E2E">Finance automation for businesses</div></div>
+</div>
+<div style="padding:20px 8px 0;display:flex;flex-direction:column;gap:14px">
+<h1 style="margin:0;font:700 32px/1.02 'Inter Tight';letter-spacing:-0.04em">Strategy &amp; Operations Associate</h1>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E3E6EA;border-radius:999px">Series C+</span><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E3E6EA;border-radius:999px">Operations</span><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E3E6EA;border-radius:999px">New York, NY</span></div>
+<div style="font:400 13px Inter;color:#5F646B">Posted 2 days ago</div>
+<h2 style="margin:8px 0 0;font:700 20px 'Inter Tight'">About the job</h2>
+<p style="margin:0;font:400 15px/1.6 Inter;color:#22252A">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations.</p>
+</div>
+</div>
+<div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E3E6EA">
+<span style="width:52px;height:50px;border:1px solid #D5D9DE;border-radius:12px;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></span>
+<span style="flex:1;background:#0B0D10;color:#fff;border-radius:12px;display:grid;place-items:center;font:600 15px Inter">Apply on company site</span>
+</div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E3E6EA;padding:10px 0 22px">
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px Inter;color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="turn-1" style="padding:80px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:8px;max-width:900px">
+<div style="font:600 14px Inter;color:#6B6B6B">Prospect · design directions · turn 1</div>
+<h1 style="margin:0;font:700 64px/1 'Inter Tight';letter-spacing:-0.04em">Three ways to make Prospect feel like yours</h1>
+</div>
+<div style="display:flex;gap:120px;align-items:flex-start">
+
+<!-- ================= 1A LEDGER ================= -->
+<div id="1a" style="width:1280px;display:flex;flex-direction:column;gap:40px;flex-shrink:0">
+<div style="display:flex;gap:40px;align-items:stretch">
+<div style="flex:1;background:#fff;border-radius:28px;padding:40px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;gap:12px"><span style="background:#0A0A0A;color:#fff;font:700 15px 'Inter Tight';padding:6px 12px;border-radius:999px">1a</span><span style="font:600 14px Inter;color:#6B6B6B">Direction A</span></div>
+<h2 style="margin:0;font:700 56px/1 'Inter Tight';letter-spacing:-0.045em">Ledger</h2>
+<p style="margin:0;font:500 20px/1.45 Inter;max-width:640px;text-wrap:pretty">Treat jobs like a well-kept financial ledger: oversized headlines, hairline rules and dense, scannable rows instead of floating cards.</p>
+<div style="display:grid;grid-template-columns:120px 1fr;gap:14px 20px;font:400 15px/1.5 Inter">
+<div style="color:#6B6B6B">Colours</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#0A0A0A"></i>#0A0A0A ink</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#6B6B6B"></i>#6B6B6B grey</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#E6E6E6"></i>#E6E6E6 rules</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#F6F6F5;border:1px solid #E6E6E6"></i>#F6F6F5 hover</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#1D6FE0"></i>#1D6FE0 sky (links, focus)</span>
+</div>
+<div style="color:#6B6B6B">Fonts</div><div>Inter Tight 700 at 104px, −4.5% tracking; Inter 400/500 with tabular figures for dates</div>
+<div style="color:#6B6B6B">Photo</div><div>New York skyline as a wide panorama; the search box docks on its bottom edge, half on the photo and half on white</div>
+<div style="color:#6B6B6B">Vs. draft</div><div>Left-aligned, much bigger type. Rows replace cards (about 2× more jobs per screen). Filters move into the page, so the menu becomes an icon rail.</div>
+</div>
+</div>
+<div style="width:395px;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+<div style="font:500 13px Inter;color:#6B6B6B">Phone · job list</div>
+<div style="width:395px;height:812px;border:10px solid #0A0A0A;border-radius:52px;background:#fff;overflow:hidden;display:flex;flex-direction:column">
+<div style="padding:20px 20px 12px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:700 34px/1 'Inter Tight';letter-spacing:-0.04em">Jobs</span><span style="font:400 13px Inter;color:#6B6B6B">128 roles</span></div>
+<div style="display:flex;align-items:center;gap:8px;border:1px solid #D9D9D9;border-radius:12px;padding:11px 12px;font:400 15px Inter;color:#6B6B6B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles or companies</div>
+<div style="display:flex;gap:6px;overflow:hidden">
+<span style="flex-shrink:0;font:500 13px Inter;padding:7px 12px;border-radius:999px;background:#0A0A0A;color:#fff">Filters · 2</span>
+<span style="flex-shrink:0;font:500 13px Inter;padding:7px 12px;border-radius:999px;border:1px solid #D9D9D9">Operations</span>
+<span style="flex-shrink:0;font:500 13px Inter;padding:7px 12px;border-radius:999px;border:1px solid #D9D9D9">New York, NY</span>
+</div>
+</div>
+<div style="flex:1;overflow:hidden;border-top:1px solid #E6E6E6">
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="6">
+<div style="display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid #E6E6E6">
+<img src="{{ j.logo }}" alt="" style="width:40px;height:40px;border-radius:10px;border:1px solid #E6E6E6;padding:6px;object-fit:contain;flex-shrink:0">
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<div style="font:600 15px/1.3 'Inter Tight'">{{ j.title }}</div>
+<div style="font:400 13px Inter;color:#6B6B6B">{{ j.co }} · {{ j.loc }} · {{ j.posted }}</div>
+</div>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.6" style="flex-shrink:0;margin-top:2px"><path d="{{ ic.save }}"></path></svg>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E6E6E6;padding:10px 0 22px;background:#fff">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px Inter;color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Home · logged out · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;padding:0 40px 56px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:24px 0">
+<span style="font:700 24px 'Inter Tight';letter-spacing:-0.04em">Prospect</span>
+<div style="display:flex;gap:28px;align-items:center;font:500 15px Inter"><span>Jobs</span><span>Companies</span><span>Log in</span><span style="background:#0A0A0A;color:#fff;padding:10px 16px;border-radius:10px">Sign up</span></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;align-items:end;padding:48px 0 40px">
+<h1 style="margin:0;font:700 104px/0.92 'Inter Tight';letter-spacing:-0.05em;text-wrap:balance">Startup and VC jobs for Yale students</h1>
+<p style="margin:0 0 8px;font:400 17px/1.5 Inter;color:#3D3D3D">Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+</div>
+<div style="position:relative;height:440px;border-radius:28px;background:#7FA6C9 url(https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=2400&q=80&auto=format&fit=crop) center 60%/cover"></div>
+<div style="position:relative;margin:-44px auto 0;width:calc(100% - 96px);background:#fff;border:1px solid #E6E6E6;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,0.10);padding:10px 10px 10px 22px;display:flex;align-items:center;gap:12px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>
+<span style="flex:1;font:400 18px Inter;color:#6B6B6B">Search roles, companies or cities</span>
+<span style="background:#0A0A0A;color:#fff;font:600 16px Inter;padding:16px 28px;border-radius:12px">Search</span>
+</div>
+<div style="display:flex;gap:8px;padding:20px 48px 0;align-items:center">
+<span style="font:400 14px Inter;color:#6B6B6B;margin-right:6px">Popular</span>
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="4"><span style="font:500 14px Inter;padding:8px 14px;border:1px solid #D9D9D9;border-radius:999px">{{ r }}</span></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:160px minmax(0,1fr);align-items:center;border-top:1px solid #0A0A0A;border-bottom:1px solid #E6E6E6;margin-top:56px;padding:20px 0">
+<span style="font:600 15px Inter">Hiring now</span>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<sc-for list="{{ hiring }}" as="h" hint-placeholder-count="10"><div style="display:flex;align-items:center;gap:8px;font:600 14px 'Inter Tight'"><img src="{{ h.logo }}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:contain">{{ h.co }}</div></sc-for>
+</div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:48px 0 16px">
+<h2 style="margin:0;font:700 40px/1 'Inter Tight';letter-spacing:-0.04em">Latest jobs</h2>
+<a href="#1a" style="font:500 15px Inter">See all 128 jobs</a>
+</div>
+<div style="border-top:1px solid #0A0A0A">
+<sc-for list="{{ jobs5 }}" as="j" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.2fr) 96px 40px;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid #E6E6E6">
+<img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:10px;border:1px solid #E6E6E6;padding:7px;object-fit:contain">
+<div style="min-width:0"><div style="font:600 15px 'Inter Tight'">{{ j.co }}</div><div style="font:400 13px Inter;color:#6B6B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.desc }}</div></div>
+<div style="font:600 17px/1.25 'Inter Tight';letter-spacing:-0.01em">{{ j.title }}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:4px 10px;border:1px solid #E6E6E6;border-radius:999px">{{ j.stage }}</span><span style="font:500 12px Inter;padding:4px 10px;border:1px solid #E6E6E6;border-radius:999px">{{ j.role }}</span><span style="font:500 12px Inter;padding:4px 10px;border:1px solid #E6E6E6;border-radius:999px">{{ j.loc }}</span></div>
+<div style="font:400 13px Inter;color:#6B6B6B;font-variant-numeric:tabular-nums">{{ j.posted }}</div>
+<div style="width:40px;height:40px;border:1px solid #E6E6E6;border-radius:10px;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+<div style="font:400 12px Inter;color:#6B6B6B;padding-top:20px">Photo: New York skyline, Unsplash</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job list · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;display:flex;height:900px">
+<div style="width:72px;border-right:1px solid #E6E6E6;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 0">
+<div style="font:700 22px 'Inter Tight';margin-bottom:18px">P</div>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><div style="width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:{{ n.bg }};color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg></div></sc-for>
+</div>
+<div style="width:232px;border-right:1px solid #E6E6E6;padding:28px 24px;display:flex;flex-direction:column;gap:28px">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font:600 13px Inter">{{ f.name }}</div>
+<sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:10px;font:400 14px Inter"><span style="width:16px;height:16px;border-radius:4px;border:1.5px solid {{ o.bd }};background:{{ o.bg }}"></span>{{ o.label }}<span style="margin-left:auto;color:#6B6B6B;font-size:12px;font-variant-numeric:tabular-nums">{{ o.n }}</span></div></sc-for>
+</div>
+</sc-for>
+</div>
+<div style="flex:1;min-width:0;padding:28px 32px">
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<h1 style="margin:0;font:700 48px/1 'Inter Tight';letter-spacing:-0.045em">Jobs</h1>
+<span style="font:400 14px Inter;color:#6B6B6B">42 of 128 roles · sorted by newest</span>
+</div>
+<div style="display:flex;align-items:center;gap:10px;border:1px solid #D9D9D9;border-radius:12px;padding:12px 14px;margin:20px 0 8px;font:400 15px Inter;color:#6B6B6B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.15fr) 200px 80px 36px;gap:16px;padding:14px 0 8px;font:500 12px Inter;color:#6B6B6B;border-bottom:1px solid #0A0A0A"><span></span><span>Company</span><span>Role</span><span>Tags</span><span>Posted</span><span></span></div>
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="8">
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1.15fr) 200px 80px 36px;gap:16px;align-items:center;padding:13px 0;border-bottom:1px solid #E6E6E6;background:{{ j.rowA }}">
+<img src="{{ j.logo }}" alt="" style="width:40px;height:40px;border-radius:10px;border:1px solid #E6E6E6;padding:6px;object-fit:contain;background:#fff">
+<div style="min-width:0"><div style="font:600 15px 'Inter Tight'">{{ j.co }}</div><div style="font:400 13px Inter;color:#6B6B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.desc }}</div></div>
+<div style="font:600 16px/1.25 'Inter Tight'">{{ j.title }}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:3px 9px;border:1px solid #E6E6E6;border-radius:999px;background:#fff">{{ j.stage }}</span><span style="font:500 12px Inter;padding:3px 9px;border:1px solid #E6E6E6;border-radius:999px;background:#fff">{{ j.locShort }}</span></div>
+<div style="font:400 13px Inter;color:#6B6B6B;font-variant-numeric:tabular-nums">{{ j.posted }}</div>
+<div style="width:36px;height:36px;border:1px solid #E6E6E6;border-radius:10px;display:grid;place-items:center;background:#fff"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{ j.saveFill }}" stroke="#0A0A0A" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job page · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;display:flex">
+<div style="width:72px;border-right:1px solid #E6E6E6;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 0;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';margin-bottom:18px">P</div>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><div style="width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:{{ n.bg }};color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg></div></sc-for>
+</div>
+<div style="flex:1;min-width:0;padding:24px 40px 56px">
+<div style="font:400 14px Inter;color:#6B6B6B;padding-bottom:16px">Jobs / Ramp</div>
+<div style="height:180px;border-radius:28px;background:#8DB5DE url(https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=2400&q=80&auto=format&fit=crop) center 30%/cover"></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:-44px;padding:0 32px">
+<img src="{{ feat.logo }}" alt="" style="width:96px;height:96px;border-radius:22px;border:4px solid #fff;background:#fff;padding:14px;object-fit:contain;box-shadow:0 0 0 1px #E6E6E6">
+</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding:20px 32px 0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="font:400 16px Inter"><a href="#1a" style="font-weight:600">Ramp</a><span style="color:#6B6B6B"> · Finance automation for businesses</span></div>
+<h1 style="margin:0;font:700 64px/0.98 'Inter Tight';letter-spacing:-0.045em">Strategy &amp; Operations Associate</h1>
+</div>
+<div style="display:flex;gap:10px;flex-shrink:0">
+<span style="display:flex;align-items:center;gap:8px;border:1px solid #D9D9D9;padding:13px 18px;border-radius:10px;font:600 15px Inter"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg>Save job</span>
+<span style="display:flex;align-items:center;gap:8px;background:#0A0A0A;color:#fff;padding:13px 20px;border-radius:10px;font:600 15px Inter">Apply on company site<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="{{ ic.out }}"></path></svg></span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #0A0A0A;border-bottom:1px solid #E6E6E6;margin:36px 32px 0">
+<sc-for list="{{ facts }}" as="f" hint-placeholder-count="4"><div style="padding:18px 0;display:flex;flex-direction:column;gap:6px;border-right:1px solid #E6E6E6;padding-left:{{ f.pl }}"><span style="font:400 13px Inter;color:#6B6B6B">{{ f.k }}</span><span style="font:600 20px 'Inter Tight';letter-spacing:-0.01em">{{ f.v }}</span></div></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;padding:40px 32px 0">
+<div style="max-width:660px;font:400 17px/1.65 Inter;color:#1F1F1F">
+<h2 style="margin:0 0 16px;font:700 30px 'Inter Tight';letter-spacing:-0.03em">About the job</h2>
+<p style="margin:0 0 16px">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations the leadership team can act on.</p>
+<p style="margin:0 0 16px">In your first six months you'll own the quarterly planning process, build the model behind a new pricing tier, and run two or three short projects straight from the founders.</p>
+<h3 style="margin:28px 0 10px;font:700 20px 'Inter Tight'">You might be a fit if</h3>
+<p style="margin:0">You've spent two or more years in consulting, banking or a startup operations role, and you like going from a spreadsheet to a decision in the same week.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="font:600 13px Inter;padding-bottom:10px;border-bottom:1px solid #0A0A0A">More at Ramp</div>
+<div style="font:600 15px 'Inter Tight'">Strategic Finance Associate<div style="font:400 13px Inter;color:#6B6B6B;margin-top:2px">New York, NY · 6 days ago</div></div>
+<div style="font:600 15px 'Inter Tight'">Product Manager, Bill Pay<div style="font:400 13px Inter;color:#6B6B6B;margin-top:2px">New York, NY · 1 week ago</div></div>
+<a href="#1a" style="font:500 14px Inter">ramp.com</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ================= 1B HOUSE COLOURS ================= -->
+<div id="1b" style="width:1280px;display:flex;flex-direction:column;gap:40px;flex-shrink:0">
+<div style="display:flex;gap:40px;align-items:stretch">
+<div style="flex:1;background:#fff;border-radius:28px;padding:40px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;gap:12px"><span style="background:#0A0A0A;color:#fff;font:700 15px 'Inter Tight';padding:6px 12px;border-radius:999px">1b</span><span style="font:600 14px Inter;color:#6B6B6B">Direction B</span></div>
+<h2 style="margin:0;font:700 56px/1 'Inter Tight';letter-spacing:-0.045em">House colours</h2>
+<p style="margin:0;font:500 20px/1.45 Inter;max-width:640px;text-wrap:pretty">Every company brings its own colour: each card and job banner is tinted from the company's logo, so the page is colourful without any decoration of its own.</p>
+<div style="display:grid;grid-template-columns:120px 1fr;gap:14px 20px;font:400 15px/1.5 Inter">
+<div style="color:#5E6166">Colours</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#111111"></i>#111111 ink</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#5E6166"></i>#5E6166 grey</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#E5E5E5"></i>#E5E5E5 borders</span>
+<span style="display:flex;align-items:center;gap:6px">Tints from logos:</span>
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="8"><i title="{{ j.tint }}" style="width:18px;height:18px;border-radius:5px;background:{{ j.tint }};border:1px solid rgba(0,0,0,0.06)"></i></sc-for>
+</div>
+<div style="color:#5E6166">Fonts</div><div>Inter Tight 700 for headlines and company names; Inter 400/500 for everything else</div>
+<div style="color:#5E6166">Photo</div><div>Bright startup office in a 28px box next to the white search box, like two tiles side by side</div>
+<div style="color:#5E6166">Vs. draft</div><div>Tiles instead of a photo with a box on top. Each card has a coloured header with a bigger logo. The job page banner is the company's colour, not a stock photo. Filters become dropdowns above the list, so there's room for 3 columns.</div>
+</div>
+</div>
+<div style="width:395px;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+<div style="font:500 13px Inter;color:#6B6B6B">Phone · job page</div>
+<div style="width:395px;height:812px;border:10px solid #111;border-radius:52px;background:#fff;overflow:hidden;display:flex;flex-direction:column">
+<div style="flex:1;overflow:hidden;padding:12px">
+<div style="background:{{ feat.tint }};border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:500 14px Inter">← Jobs</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+<img src="{{ feat.logo }}" alt="" style="width:64px;height:64px;border-radius:16px;background:#fff;padding:10px;object-fit:contain">
+<div><div style="font:700 17px 'Inter Tight'">Ramp</div><div style="font:400 14px Inter;color:#3A3D10">Finance automation for businesses</div></div>
+</div>
+<div style="padding:20px 8px 0;display:flex;flex-direction:column;gap:14px">
+<h1 style="margin:0;font:700 32px/1.02 'Inter Tight';letter-spacing:-0.04em">Strategy &amp; Operations Associate</h1>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E5E5E5;border-radius:999px">Series C+</span><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E5E5E5;border-radius:999px">Operations</span><span style="font:500 12px Inter;padding:5px 10px;border:1px solid #E5E5E5;border-radius:999px">New York, NY</span></div>
+<div style="font:400 13px Inter;color:#5E6166">Posted 2 days ago</div>
+<h2 style="margin:8px 0 0;font:700 20px 'Inter Tight'">About the job</h2>
+<p style="margin:0;font:400 15px/1.6 Inter;color:#2A2A2A">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations.</p>
+</div>
+</div>
+<div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid #E5E5E5">
+<span style="width:52px;height:50px;border:1px solid #D9D9D9;border-radius:12px;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></span>
+<span style="flex:1;background:#111;color:#fff;border-radius:12px;display:grid;place-items:center;font:600 15px Inter">Apply on company site</span>
+</div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E5E5E5;padding:10px 0 22px">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px Inter;color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Home · logged out · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;padding:0 24px 48px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:22px 16px">
+<span style="font:700 24px 'Inter Tight';letter-spacing:-0.04em">Prospect</span>
+<div style="display:flex;gap:28px;align-items:center;font:500 15px Inter"><span>Jobs</span><span>Companies</span><span>Log in</span><span style="background:#111;color:#fff;padding:10px 16px;border-radius:10px">Sign up</span></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;height:600px">
+<div style="border:1px solid #E5E5E5;border-radius:28px;padding:48px;display:flex;flex-direction:column;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font:700 80px/0.94 'Inter Tight';letter-spacing:-0.05em">Startup and VC jobs for Yale students</h1>
+<p style="margin:0;font:400 17px/1.5 Inter;color:#5E6166;max-width:440px">Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="background:#fff;border:1px solid #D9D9D9;border-radius:16px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,0.06)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>
+<span style="flex:1;font:400 17px Inter;color:#5E6166">Search roles, companies or cities</span>
+<span style="background:#111;color:#fff;font:600 15px Inter;padding:14px 24px;border-radius:10px">Search</span>
+</div>
+<div style="display:flex;gap:8px"><sc-for list="{{ roles }}" as="r" hint-placeholder-count="4"><span style="font:500 14px Inter;padding:8px 14px;border:1px solid #E5E5E5;border-radius:999px;background:#F7F7F7">{{ r }}</span></sc-for></div>
+</div>
+</div>
+<div style="border-radius:28px;background:#DCE3EA url(https://images.unsplash.com/photo-1497366216548-37526070297c?w=1800&q=80&auto=format&fit=crop) center/cover"></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:40px 16px 0">
+<span style="font:600 15px Inter;width:110px;flex-shrink:0">Hiring now</span>
+<div style="display:flex;gap:10px;flex:1;justify-content:space-between">
+<sc-for list="{{ hiring }}" as="h" hint-placeholder-count="10"><div title="{{ h.co }}" style="width:84px;height:84px;border-radius:22px;background:{{ h.tint }};display:grid;place-items:center"><img src="{{ h.logo }}" alt="{{ h.co }}" style="width:40px;height:40px;border-radius:9px;object-fit:contain"></div></sc-for>
+</div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding:56px 16px 20px">
+<h2 style="margin:0;font:700 40px/1 'Inter Tight';letter-spacing:-0.04em">Latest jobs</h2>
+<a href="#1b" style="font:500 15px Inter">See all 128 jobs</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 16px">
+<sc-for list="{{ jobs4 }}" as="j" hint-placeholder-count="4">
+<div style="border:1px solid #E5E5E5;border-radius:16px;overflow:hidden;display:flex;flex-direction:column">
+<div style="background:{{ j.tint }};padding:16px;display:flex;justify-content:space-between;align-items:flex-start"><img src="{{ j.logo }}" alt="" style="width:52px;height:52px;border-radius:13px;background:#fff;padding:8px;object-fit:contain"><span style="width:36px;height:36px;border-radius:10px;background:#fff;display:grid;place-items:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></span></div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:6px;flex:1">
+<div style="font:600 14px Inter">{{ j.co }}</div>
+<div style="font:700 19px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="font:400 13px Inter;color:#5E6166;margin-top:auto;padding-top:10px">{{ j.locShort }} · {{ j.posted }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="font:400 12px Inter;color:#6B6B6B;padding:20px 16px 0">Photo: bright startup office, Unsplash</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job list · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;display:flex;height:900px">
+<div style="width:224px;border-right:1px solid #E5E5E5;padding:22px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;padding:28px 28px">
+<div style="display:flex;align-items:center;gap:16px">
+<h1 style="margin:0;font:700 40px/1 'Inter Tight';letter-spacing:-0.045em">Jobs</h1>
+<div style="flex:1;display:flex;align-items:center;gap:10px;border:1px solid #D9D9D9;border-radius:12px;padding:11px 14px;font:400 15px Inter;color:#5E6166"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+</div>
+<div style="display:flex;gap:8px;align-items:center;padding:16px 0 20px;flex-wrap:wrap">
+<span style="font:500 14px Inter;padding:8px 12px;border-radius:10px;background:#111;color:#fff">Role type: Operations ▾</span>
+<span style="font:500 14px Inter;padding:8px 12px;border-radius:10px;border:1px solid #D9D9D9">Company stage ▾</span>
+<span style="font:500 14px Inter;padding:8px 12px;border-radius:10px;background:#111;color:#fff">Location: New York, NY ▾</span>
+<span style="font:500 14px Inter;padding:8px 4px;color:#5E6166;text-decoration:underline;text-underline-offset:3px">Clear</span>
+<span style="margin-left:auto;font:400 14px Inter;color:#5E6166">42 roles · Newest first</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{ jobs6 }}" as="j" hint-placeholder-count="6">
+<div style="border:1px solid #E5E5E5;border-radius:16px;overflow:hidden">
+<div style="background:{{ j.tint }};padding:14px 14px 14px 14px;display:flex;align-items:center;gap:12px">
+<img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:11px;background:#fff;padding:7px;object-fit:contain">
+<div style="flex:1;min-width:0"><div style="font:700 15px 'Inter Tight'">{{ j.co }}</div><div style="font:400 13px Inter;color:#2E2E2E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.desc }}</div></div>
+</div>
+<div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="font:700 18px/1.2 'Inter Tight';letter-spacing:-0.015em;min-height:43px">{{ j.title }}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 12px Inter;padding:3px 9px;border:1px solid #E5E5E5;border-radius:999px">{{ j.stage }}</span><span style="font:500 12px Inter;padding:3px 9px;border:1px solid #E5E5E5;border-radius:999px">{{ j.role }}</span><span style="font:500 12px Inter;padding:3px 9px;border:1px solid #E5E5E5;border-radius:999px">{{ j.locShort }}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px"><span style="font:400 13px Inter;color:#5E6166">{{ j.posted }}</span><span style="display:flex;align-items:center;gap:6px;font:600 13px Inter;padding:7px 10px;border:1px solid #D9D9D9;border-radius:10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{ j.saveFill }}" stroke="#111" stroke-width="1.8"><path d="{{ ic.save }}"></path></svg>{{ j.saveLabel }}</span></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job page · 1280</div>
+<div style="background:#fff;border-radius:16px;overflow:hidden;display:flex">
+<div style="width:224px;border-right:1px solid #E5E5E5;padding:22px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;padding:16px 16px 56px">
+<div style="background:{{ feat.tint }};border-radius:28px;padding:32px 36px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;justify-content:space-between;font:500 14px Inter"><span>← All jobs</span><span>ramp.com ↗</span></div>
+<div style="display:flex;align-items:center;gap:20px">
+<img src="{{ feat.logo }}" alt="" style="width:104px;height:104px;border-radius:26px;background:#fff;padding:16px;object-fit:contain">
+<div><div style="font:700 30px 'Inter Tight';letter-spacing:-0.03em">Ramp</div><div style="font:400 16px Inter;color:#2E2E2E">Finance automation for businesses · Series C+ · New York, NY</div></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;padding:36px 24px 0">
+<div>
+<h1 style="margin:0 0 16px;font:700 56px/0.98 'Inter Tight';letter-spacing:-0.045em">Strategy &amp; Operations Associate</h1>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E5E5E5;border-radius:999px">Operations</span><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E5E5E5;border-radius:999px">New York, NY</span><span style="font:500 13px Inter;padding:5px 11px;border:1px solid #E5E5E5;border-radius:999px">Series C+</span><span style="font:400 13px Inter;padding:5px 4px;color:#5E6166">Posted 2 days ago</span></div>
+<div style="max-width:640px;font:400 17px/1.65 Inter;color:#222;padding-top:32px">
+<h2 style="margin:0 0 14px;font:700 28px 'Inter Tight';letter-spacing:-0.03em">About the job</h2>
+<p style="margin:0 0 16px">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations the leadership team can act on.</p>
+<p style="margin:0">In your first six months you'll own the quarterly planning process, build the model behind a new pricing tier, and run short projects straight from the founders.</p>
+</div>
+</div>
+<div style="border:1px solid #E5E5E5;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;align-self:start">
+<span style="background:#111;color:#fff;padding:14px;border-radius:10px;font:600 15px Inter;text-align:center">Apply on company site ↗</span>
+<span style="border:1px solid #D9D9D9;padding:13px;border-radius:10px;font:600 15px Inter;text-align:center">Save job</span>
+<div style="font:400 13px/1.5 Inter;color:#5E6166;padding-top:6px">Saved jobs go to your tracker, so you can move them to Applied once you've sent it.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ================= 1C SHEET ================= -->
+<div id="1c" style="width:1280px;display:flex;flex-direction:column;gap:40px;flex-shrink:0">
+<div style="display:flex;gap:40px;align-items:stretch">
+<div style="flex:1;background:#fff;border-radius:28px;padding:40px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;gap:12px"><span style="background:#0A0A0A;color:#fff;font:700 15px 'Inter Tight';padding:6px 12px;border-radius:999px">1c</span><span style="font:600 14px Inter;color:#6B6B6B">Direction C</span></div>
+<h2 style="margin:0;font:700 56px/1 'Inter Tight';letter-spacing:-0.045em">The view</h2>
+<p style="margin:0;font:500 20px/1.45 Inter;max-width:640px;text-wrap:pretty">A wide view of the Golden Gate and the Bay runs full width and a white sheet with 28px corners rises over it: your prospects, literally. Yale blue is the only accent.</p>
+<div style="display:grid;grid-template-columns:120px 1fr;gap:14px 20px;font:400 15px/1.5 Inter">
+<div style="color:#5F646B">Colours</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#0B0D10"></i>#0B0D10 ink</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#5F646B"></i>#5F646B grey</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#E3E6EA"></i>#E3E6EA borders</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#F4F6F9;border:1px solid #E3E6EA"></i>#F4F6F9 wells</span>
+<span style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:5px;background:#00356B"></i>#00356B Yale blue (selected, links)</span>
+</div>
+<div style="color:#5F646B">Fonts</div><div>Inter Tight 700, centred headlines; Inter 400/500; Inter Tight 600 for numbers</div>
+<div style="color:#5F646B">Photo</div><div>Golden Gate Bridge and the Bay on the home page; the job's city (New York skyline) as the job page banner</div>
+<div style="color:#5F646B">Vs. draft</div><div>The photo fills the full width behind the page, not a box inside it. Selected filters are Yale blue, so it feels like Yale's own tool. On the job page, Apply and the key facts stay in a sticky panel on the right.</div>
+</div>
+</div>
+<div style="width:395px;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+<div style="font:500 13px Inter;color:#6B6B6B">Phone · home</div>
+<div style="width:395px;height:812px;border:10px solid #0B0D10;border-radius:52px;background:#B9A58A url(https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=900&q=80&auto=format&fit=crop) center top/auto 360px no-repeat;overflow:hidden;display:flex;flex-direction:column">
+<div style="margin:16px 14px 0;background:#fff;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font:700 18px 'Inter Tight';letter-spacing:-0.04em">Prospect</span><span style="font:600 13px Inter;background:#0B0D10;color:#fff;padding:7px 12px;border-radius:10px">Sign up</span></div>
+<div style="margin-top:150px;flex:1;background:#fff;border-radius:28px 28px 0 0;padding:28px 20px 0;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+<h1 style="margin:0;font:700 38px/0.98 'Inter Tight';letter-spacing:-0.045em;text-align:center">Startup and VC jobs for Yale students</h1>
+<div style="display:flex;align-items:center;gap:8px;border:1px solid #D5D9DE;border-radius:14px;padding:13px 14px;font:400 15px Inter;color:#5F646B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles or companies</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><sc-for list="{{ roles }}" as="r" hint-placeholder-count="4"><span style="font:500 13px Inter;padding:7px 12px;border:1px solid #E3E6EA;border-radius:999px">{{ r }}</span></sc-for></div>
+<div style="font:600 15px Inter;padding-top:8px">Latest jobs</div>
+<sc-for list="{{ jobs3 }}" as="j" hint-placeholder-count="3"><div style="display:flex;gap:12px;align-items:center"><img src="{{ j.logo }}" alt="" style="width:40px;height:40px;border-radius:10px;border:1px solid #E3E6EA;padding:6px;object-fit:contain"><div><div style="font:600 15px 'Inter Tight'">{{ j.title }}</div><div style="font:400 13px Inter;color:#5F646B">{{ j.co }} · {{ j.posted }}</div></div></div></sc-for>
+</div>
+<div style="display:flex;justify-content:space-around;border-top:1px solid #E3E6EA;padding:10px 0 22px;background:#fff">
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px Inter;color:{{ n.c }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Home · logged out · 1280</div>
+<div style="border-radius:16px;overflow:hidden;background:#B9A58A url(https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=2400&q=80&auto=format&fit=crop) center top/100% auto no-repeat">
+<div style="padding:24px 40px 0;display:flex;justify-content:center">
+<div style="background:#fff;border-radius:16px;padding:8px 8px 8px 20px;display:flex;align-items:center;gap:40px;box-shadow:0 8px 30px rgba(0,30,70,0.15)">
+<span style="font:700 20px 'Inter Tight';letter-spacing:-0.04em">Prospect</span>
+<div style="display:flex;gap:24px;font:500 14px Inter"><span>Jobs</span><span>Companies</span><span>For you</span></div>
+<div style="display:flex;gap:6px;align-items:center;font:500 14px Inter"><span style="padding:9px 12px">Log in</span><span style="background:#0B0D10;color:#fff;padding:9px 14px;border-radius:10px">Sign up</span></div>
+</div>
+</div>
+<div style="margin:240px 0 0;background:#fff;border-radius:28px 28px 0 0;padding:64px 64px 56px;display:flex;flex-direction:column;align-items:center">
+<h1 style="margin:0;font:700 88px/0.94 'Inter Tight';letter-spacing:-0.05em;text-align:center;max-width:900px">Startup and VC jobs for Yale students</h1>
+<p style="margin:20px 0 32px;font:400 18px/1.5 Inter;color:#5F646B;text-align:center;max-width:520px">Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+<div style="width:760px;background:#F4F6F9;border:1px solid #E3E6EA;border-radius:20px;padding:8px;display:flex;align-items:center;gap:8px">
+<div style="flex:1;background:#fff;border:1px solid #E3E6EA;border-radius:14px;padding:15px 16px;display:flex;align-items:center;gap:10px;font:400 17px Inter;color:#5F646B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<span style="background:#0B0D10;color:#fff;font:600 15px Inter;padding:17px 26px;border-radius:12px">Search</span>
+</div>
+<div style="display:flex;gap:8px;padding-top:16px"><sc-for list="{{ rolesC }}" as="r" hint-placeholder-count="4"><span style="font:500 14px Inter;padding:8px 14px;border-radius:999px;border:1px solid {{ r.bd }};background:{{ r.bg }};color:{{ r.c }}">{{ r.label }}</span></sc-for></div>
+<div style="width:100%;margin-top:64px;background:#F4F6F9;border-radius:20px;padding:20px 28px;display:flex;align-items:center;gap:28px">
+<span style="font:600 14px Inter;flex-shrink:0">Hiring now</span>
+<div style="flex:1;display:flex;justify-content:space-between">
+<sc-for list="{{ hiring }}" as="h" hint-placeholder-count="10"><img src="{{ h.logo }}" alt="{{ h.co }}" title="{{ h.co }}" style="width:44px;height:44px;border-radius:12px;background:#fff;padding:8px;object-fit:contain;box-shadow:0 0 0 1px #E3E6EA"></sc-for>
+</div>
+</div>
+<div style="width:100%;display:flex;justify-content:space-between;align-items:baseline;padding:56px 0 18px">
+<h2 style="margin:0;font:700 36px/1 'Inter Tight';letter-spacing:-0.04em">Latest jobs</h2>
+<a href="#1c" style="font:500 15px Inter;color:#00356B">See all 128 jobs</a>
+</div>
+<div style="width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{ jobs3 }}" as="j" hint-placeholder-count="3">
+<div style="border:1px solid #E3E6EA;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:12px;align-items:center"><img src="{{ j.logo }}" alt="" style="width:44px;height:44px;border-radius:11px;border:1px solid #E3E6EA;padding:7px;object-fit:contain"><div style="min-width:0"><div style="font:600 15px 'Inter Tight'">{{ j.co }}</div><div style="font:400 13px Inter;color:#5F646B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ j.desc }}</div></div></div>
+<div style="font:700 19px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font:400 13px Inter;color:#5F646B">{{ j.locShort }} · {{ j.posted }}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+<div style="width:100%;font:400 12px Inter;color:#5F646B;padding-top:20px">Photo: Golden Gate Bridge and the Bay, Unsplash</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job list · 1280</div>
+<div style="background:#F4F6F9;border-radius:16px;overflow:hidden;display:flex;height:900px;padding:10px 10px 10px 0">
+<div style="width:220px;padding:14px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;background:#fff;border-radius:20px;border:1px solid #E3E6EA;padding:28px;overflow:hidden">
+<h1 style="margin:0 0 18px;font:700 44px/1 'Inter Tight';letter-spacing:-0.045em">Startup jobs</h1>
+<div style="border:1px solid #E3E6EA;border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px;background:#F4F6F9;border-radius:10px;padding:11px 14px;font:400 15px Inter;color:#5F646B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D10" stroke-width="1.8"><path d="{{ ic.search }}"></path></svg>Search roles, companies or cities</div>
+<div style="display:flex;gap:6px;align-items:center;padding:2px 4px;flex-wrap:wrap">
+<span style="font:500 12px Inter;color:#5F646B;margin-right:4px">Role</span>
+<sc-for list="{{ rolesC }}" as="r" hint-placeholder-count="4"><span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid {{ r.bd }};background:{{ r.bg }};color:{{ r.c }}">{{ r.label }}</span></sc-for>
+<span style="width:1px;height:20px;background:#E3E6EA;margin:0 8px"></span>
+<span style="font:500 12px Inter;color:#5F646B;margin-right:4px">Stage</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #00356B;background:#00356B;color:#fff">Series B, C+</span>
+<span style="width:1px;height:20px;background:#E3E6EA;margin:0 8px"></span>
+<span style="font:500 12px Inter;color:#5F646B;margin-right:4px">Location</span>
+<span style="font:500 13px Inter;padding:6px 11px;border-radius:999px;border:1px solid #E3E6EA">Anywhere ▾</span>
+</div>
+</div>
+<div style="font:400 14px Inter;color:#5F646B;padding:18px 0 12px">38 roles · Newest first</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="8">
+<div style="border:1px solid #E3E6EA;border-radius:16px;padding:16px;display:grid;grid-template-columns:48px minmax(0,1fr) 40px;gap:14px">
+<img src="{{ j.logo }}" alt="" style="width:48px;height:48px;border-radius:12px;border:1px solid #E3E6EA;padding:8px;object-fit:contain">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="font:400 13px Inter;color:#5F646B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="font-weight:600;color:#0B0D10">{{ j.co }}</span> · {{ j.desc }}</div>
+<div style="font:700 18px/1.2 'Inter Tight';letter-spacing:-0.015em">{{ j.title }}</div>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font:500 12px Inter;padding:3px 9px;background:#F4F6F9;border-radius:999px">{{ j.stage }}</span><span style="font:500 12px Inter;padding:3px 9px;background:#F4F6F9;border-radius:999px">{{ j.role }}</span><span style="font:500 12px Inter;padding:3px 9px;background:#F4F6F9;border-radius:999px">{{ j.locShort }}</span><span style="font:400 12px Inter;color:#5F646B;margin-left:4px">{{ j.posted }}</span></div>
+</div>
+<div style="width:40px;height:40px;border-radius:10px;border:1px solid #E3E6EA;display:grid;place-items:center;background:{{ j.saveBgC }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{ j.saveFillC }}" stroke="{{ j.saveStrokeC }}" stroke-width="1.7"><path d="{{ ic.save }}"></path></svg></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="font:500 13px Inter;color:#6B6B6B;margin-bottom:-28px">Job page · 1280</div>
+<div style="background:#F4F6F9;border-radius:16px;overflow:hidden;display:flex;padding:10px 10px 10px 0">
+<div style="width:220px;padding:14px 14px;display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+<div style="font:700 22px 'Inter Tight';letter-spacing:-0.04em;padding:0 10px 22px">Prospect</div>
+<sc-for list="{{ navC }}" as="n" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:{{ n.bg }};color:{{ n.c }};font:500 15px Inter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="{{ n.d }}"></path></svg>{{ n.label }}</div></sc-for>
+</div>
+<div style="flex:1;min-width:0;border-radius:20px;overflow:hidden;border:1px solid #E3E6EA;background:#7FA6C9 url(https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=2000&q=80&auto=format&fit=crop) center 40%/100% auto no-repeat">
+<div style="margin-top:200px;background:#fff;border-radius:28px 28px 0 0;padding:0 40px 56px">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px">
+<div>
+<img src="{{ feat.logo }}" alt="" style="width:88px;height:88px;border-radius:22px;background:#fff;border:4px solid #fff;box-shadow:0 0 0 1px #E3E6EA;padding:12px;object-fit:contain;margin-top:-44px">
+<div style="font:400 16px Inter;color:#5F646B;padding:20px 0 8px"><a href="#1c" style="color:#00356B;font-weight:600">Ramp</a> · Finance automation for businesses</div>
+<h1 style="margin:0;font:700 56px/0.98 'Inter Tight';letter-spacing:-0.045em">Strategy &amp; Operations Associate</h1>
+<div style="max-width:640px;font:400 17px/1.65 Inter;color:#22252A;padding-top:36px">
+<h2 style="margin:0 0 14px;font:700 28px 'Inter Tight';letter-spacing:-0.03em">About the job</h2>
+<p style="margin:0 0 16px">You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations the leadership team can act on.</p>
+<p style="margin:0">In your first six months you'll own the quarterly planning process, build the model behind a new pricing tier, and run short projects straight from the founders.</p>
+</div>
+</div>
+<div style="margin-top:28px;background:#fff;border:1px solid #E3E6EA;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:2px;align-self:start;box-shadow:0 12px 40px rgba(0,30,70,0.08)">
+<sc-for list="{{ factsC }}" as="f" hint-placeholder-count="5"><div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #EEF0F3;font:400 14px Inter"><span style="color:#5F646B">{{ f.k }}</span><span style="font-weight:600">{{ f.v }}</span></div></sc-for>
+<span style="margin-top:16px;background:#0B0D10;color:#fff;padding:14px;border-radius:10px;font:600 15px Inter;text-align:center">Apply on company site ↗</span>
+<span style="margin-top:8px;border:1px solid #D5D9DE;padding:13px;border-radius:10px;font:600 15px Inter;text-align:center">Save job</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const L = d => `https://www.google.com/s2/favicons?domain=${d}&sz=128`;
+    const raw = [
+      ['Ramp','ramp.com','Finance automation for businesses','Strategy & Operations Associate','New York, NY','Operations','Series C+','2 days ago','#F1F7C9'],
+      ['Mercury','mercury.com','Banking for startups','Product Manager, Business Banking','San Francisco, CA','Product','Series C+','3 days ago','#E8EDF3'],
+      ['Lerer Hippeau','lererhippeau.com','Early-stage venture fund in New York','Investment Associate','New York, NY','VC / Investing','VC fund','3 days ago','#FDEDE6'],
+      ['Plaid','plaid.com','Connects apps to bank accounts','BizOps Associate','New York, NY','Strategy','Series C+','4 days ago','#EEEEEE'],
+      ['Notion','notion.so','Docs, wikis and projects in one place','Business Operations Associate','New York, NY','Operations','Series C+','5 days ago','#F3F2EF'],
+      ['Hebbia','hebbia.ai','AI for financial research','Chief of Staff','New York, NY','Strategy','Series B','6 days ago','#E6EFFC'],
+      ['Linear','linear.app','Product tracking for software teams','Product Operations Lead','Remote','Product','Series B','1 week ago','#ECEFF5'],
+      ['Retool','retool.com','Build internal tools fast','Strategic Finance Associate','San Francisco, CA','Strategy','Series C+','1 week ago','#F4F0EA'],
+    ];
+    const jobs = raw.map((r, i) => ({
+      co: r[0], domain: r[1], logo: L(r[1]), desc: r[2], title: r[3], loc: r[4],
+      locShort: r[4].replace(', NY','').replace(', CA',''), role: r[5], stage: r[6], posted: r[7], tint: r[8],
+      saved: i === 1,
+      saveFill: i === 1 ? '#0A0A0A' : 'none', saveLabel: i === 1 ? 'Saved' : 'Save',
+      saveBgC: i === 1 ? '#00356B' : '#fff', saveFillC: i === 1 ? '#fff' : 'none', saveStrokeC: i === 1 ? '#fff' : '#0B0D10',
+      rowA: 'transparent',
+    }));
+    const extra = [['Stripe','stripe.com','#ECEEFB'],['Figma','figma.com','#F2F2F2']].map(e => ({co:e[0], logo:L(e[1]), tint:e[2]}));
+    const hiring = [...jobs.map(j => ({co:j.co, logo:j.logo, tint:j.tint})), ...extra].slice(0, 10);
+    const ic = {
+      search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM16.5 16.5L21 21',
+      save: 'M6 3h12v18l-6-4-6 4z',
+      out: 'M7 17L17 7M8 7h9v9',
+    };
+    const navDef = [
+      ['Home','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+      ['Jobs','M3 7h18v13H3zM8 7V4h8v3'],
+      ['Companies','M4 21V3h11v18M15 9h5v12M8 7h3M8 11h3M8 15h3M2 21h20'],
+      ['For you','M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z'],
+      ['Tracker','M3 4h5v16H3zM10 4h5v10h-5zM17 4h4v7h-4z'],
+    ];
+    const nav = navDef.map(([label, d]) => ({label, d, bg: label === 'Jobs' ? '#F0F0EF' : 'transparent', c: label === 'Jobs' ? '#0A0A0A' : '#6B6B6B'}));
+    const navC = navDef.map(([label, d]) => ({label, d, bg: label === 'Jobs' ? '#fff' : 'transparent', c: label === 'Jobs' ? '#00356B' : '#5F646B'}));
+    const opt = (label, n, on) => ({label, n, bg: on ? '#0A0A0A' : '#fff', bd: on ? '#0A0A0A' : '#BDBDBD'});
+    const filters = [
+      {name:'Role type', opts:[opt('Product',31),opt('Operations',42,true),opt('Strategy',28),opt('VC / Investing',27)]},
+      {name:'Company stage', opts:[opt('Pre-seed',9),opt('Seed',18),opt('Series A',24),opt('Series B',30,true),opt('Series C+',35,true),opt('VC fund',12)]},
+      {name:'Location', opts:[opt('New York, NY',58,true),opt('San Francisco, CA',34),opt('Boston, MA',11),opt('Remote',25)]},
+    ];
+    const roles = ['Product','Operations','Strategy','VC / Investing'];
+    const rolesC = roles.map((label, i) => ({label, bg: i === 1 ? '#00356B' : '#fff', bd: i === 1 ? '#00356B' : '#E3E6EA', c: i === 1 ? '#fff' : '#0B0D10'}));
+    const facts = [['Company stage','Series C+'],['Location','New York, NY'],['Role type','Operations'],['Posted','2 days ago']].map((f, i) => ({k:f[0], v:f[1], pl: i ? '20px' : '0'}));
+    const factsC = [['Company stage','Series C+'],['Location','New York, NY'],['Role type','Operations'],['Posted','2 days ago'],['Website','ramp.com']].map(f => ({k:f[0], v:f[1]}));
+    const counts = [6, 4, 2, 5, 3, 2, 3, 4, 7, 2];
+    const tick = hiring.map((h, i) => ({...h, n: counts[i]}));
+    const h = React.createElement;
+    const paused = !!this.state?.paused;
+    const mkTicker = (sm) => h('div', {
+      onMouseEnter: () => this.setState({paused: true}), onMouseLeave: () => this.setState({paused: false}),
+      style: {display:'flex', width:'max-content', animation:`prospect-ticker ${sm ? 30 : 45}s linear infinite`, animationPlayState: paused ? 'paused' : 'running'},
+    }, [...tick, ...tick].map((t, i) => h('div', {key:i, style:{display:'flex', alignItems:'center', gap:sm ? 8 : 10, padding: sm ? '12px 16px' : '16px 24px', borderRight:'1px solid #E3E6EA', whiteSpace:'nowrap'}},
+      h('span', {style:{width:sm?30:36, height:sm?30:36, borderRadius:sm?8:10, background:t.tint, display:'grid', placeItems:'center'}}, h('img', {src:t.logo, alt:'', style:{width:sm?18:22, height:sm?18:22, objectFit:'contain'}})),
+      h('span', {style:{font:`600 ${sm?14:15}px 'Inter Tight'`}}, t.co),
+      h('span', {style:{font:`500 ${sm?12:13}px Inter`, color:'#1A7F4B', fontVariantNumeric:'tabular-nums'}}, `▲ ${t.n} open`)
+    )));
+    return { ticker: mkTicker(false), tickerSm: mkTicker(true), jobs, jobs3: jobs.slice(0,3), jobs4: jobs.slice(0,4), jobs5: jobs.slice(0,5), jobs6: jobs.slice(0,6), feat: jobs[0], hiring, ic, nav, navC, filters, roles, rolesC, facts, factsC };
+  }
+}
+</script>
+</body>
+</html>

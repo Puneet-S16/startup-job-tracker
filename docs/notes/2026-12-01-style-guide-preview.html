@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style guide preview v2 (draft) | Prospect</title>
+<!-- Draft preview for team review. Companion to 2026-12-01-style-guide.md. Not used by the app.
+     Sample jobs are made up; logos belong to their companies; photos from Unsplash (free licence). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #000000; --grey: #6B6B6B; --line: #E5E5E5; --white: #FFFFFF; --mist: #F5F6F8;
+    --sky: #1F6FEB; --sky-tint: #E8F0FE; --sky-text: #1A56C9;
+    --head: "Inter Tight", system-ui, sans-serif;
+    --body: "Inter", system-ui, sans-serif;
+    --r-btn: 10px; --r-card: 16px; --r-big: 28px;
+    --photo: url("https://images.unsplash.com/photo-1721427192082-6eadc80751f2?w=2000&q=80&auto=format&fit=crop");
+  }
+  :root[data-photo="nyc"] { --photo: url("https://images.unsplash.com/photo-1518235506717-e1ed3306a89b?w=2000&q=80&auto=format&fit=crop"); }
+  :root[data-photo="office"] { --photo: url("https://images.unsplash.com/photo-1556761175-4b46a572b786?w=2000&q=80&auto=format&fit=crop"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--white); color: var(--black); font: 400 16px/1.55 var(--body); }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 40px 24px 96px; }
+  h1, h2, h3, h4, .head { font-family: var(--head); font-weight: 600; }
+
+  /* ---- Guide chrome (frame around samples) ---- */
+  .intro { max-width: 70ch; margin-bottom: 40px; }
+  .intro h1 { font-size: 56px; line-height: 1; letter-spacing: -0.035em; margin: 0 0 16px; }
+  .intro p { color: var(--grey); margin: 0 0 8px; }
+  .picker { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .picker span { color: var(--grey); margin-right: 4px; }
+  .picker button { font: 500 13px/1 var(--body); height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); cursor: pointer; }
+  .picker button[aria-pressed="true"] { background: var(--black); color: var(--white); border-color: var(--black); }
+  section.block { margin-bottom: 88px; }
+  section.block > h2 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  section.block > p.why { color: var(--grey); font-size: 14px; margin: 0 0 20px; max-width: 75ch; }
+
+  /* ---- Tokens display ---- */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .swatch { border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; font-size: 14px; }
+  .swatch .chip { height: 72px; border-bottom: 1px solid var(--line); }
+  .swatch div:last-child { padding: 10px 12px; }
+  .swatch strong { display: block; } .swatch span { color: var(--grey); font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .specimen { border: 1px solid var(--line); border-radius: var(--r-card); }
+  .specimen > div { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 18px 20px; border-top: 1px solid var(--line); align-items: baseline; }
+  .specimen > div:first-child { border-top: 0; }
+  .specimen .label { color: var(--grey); font-size: 13px; }
+  .t-hero { font: 600 56px/1 var(--head); letter-spacing: -0.035em; }
+  .t-h1 { font: 600 36px/1.1 var(--head); letter-spacing: -0.03em; }
+  .t-h2 { font: 600 22px/1.2 var(--head); letter-spacing: -0.02em; }
+  .t-h3 { font: 600 17px/1.3 var(--head); letter-spacing: -0.01em; }
+  .t-small { font-size: 14px; line-height: 1.45; color: var(--grey); }
+  .t-num { font: 600 36px/1 var(--head); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+  /* ---- Components ---- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r-btn);
+         font: 500 15px/1 var(--body); text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
+  .btn-primary { background: var(--black); color: var(--white); }
+  .btn-secondary { background: var(--white); color: var(--black); border-color: var(--line); }
+  .btn-secondary:hover, .btn-icon:hover { border-color: var(--black); }
+  .btn-icon { width: 40px; padding: 0; background: var(--white); border-color: var(--line); color: var(--black); }
+  .btn-text { background: none; color: var(--grey); padding: 0 4px; }
+  .btn-text:hover { text-decoration: underline; }
+  .tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+         background: var(--white); font: 500 13px/1 var(--body); white-space: nowrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 500 13px/1 var(--body); white-space: nowrap; }
+  .pill .n { opacity: .65; }
+  .s-saved { background: #EFEFEF; color: #3D3D3D; } .s-applied { background: #E3EDFF; color: #1A4FB0; }
+  .s-interviewing { background: #FFF0D1; color: #7F4E00; } .s-offer { background: #DCF4E4; color: #12693A; }
+  .s-rejected { background: #FBE3E3; color: #A12A2A; } .match { background: var(--sky-tint); color: var(--sky-text); }
+  .logo { flex: none; width: 44px; height: 44px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--white);
+          display: grid; place-items: center; overflow: hidden; }
+  .logo img { width: 72%; height: 72%; object-fit: contain; }
+  .logo.letter { font: 600 19px/1 var(--head); }
+  .logo.lg { width: 72px; height: 72px; border-radius: 16px; }
+  .logo.sm { width: 32px; height: 32px; border-radius: 8px; }
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-card); }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .msg { border: 1px solid var(--line); border-left: 4px solid var(--black); border-radius: var(--r-btn); padding: 12px 16px; }
+
+  /* ---- Photo ---- */
+  .photo { background: var(--photo) center / cover no-repeat, #8DB7F0; border-radius: var(--r-big); }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .photos figure { margin: 0; }
+  .photos .ph { height: 160px; border-radius: var(--r-card); background-size: cover; background-position: center; }
+  .photos figcaption { font-size: 14px; margin-top: 8px; } .photos figcaption span { color: var(--grey); }
+
+  /* ---- Site mock frame ---- */
+  .site { border: 1px solid var(--line); border-radius: var(--r-big); overflow: hidden; background: var(--white); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; }
+  .brand { font: 600 22px/1 var(--head); letter-spacing: -0.04em; }
+  .topbar nav { display: flex; gap: 8px; align-items: center; }
+  .hero { margin: 0 16px; padding: 112px 24px; display: grid; place-items: center; }
+  .herobox { background: var(--white); border-radius: var(--r-big); padding: 48px 40px 36px; width: min(760px, 100%); text-align: center;
+             box-shadow: 0 24px 60px rgba(0, 30, 80, .18); }
+  .herobox h3 { font-size: 56px; line-height: 1; letter-spacing: -0.035em; margin: 0 0 14px; text-wrap: balance; }
+  .herobox p { color: var(--grey); margin: 0 0 28px; }
+  .search { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 6px 0 20px; border: 1px solid var(--line);
+            border-radius: 999px; background: var(--white); text-align: left; }
+  .search span { flex: 1; color: var(--grey); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .search .btn { height: 44px; border-radius: 999px; padding: 0 22px; }
+  .chips { justify-content: center; margin-top: 16px; }
+  .chips .tag { height: 34px; padding: 0 14px; }
+  .chips .tag.on { background: var(--black); color: var(--white); border-color: var(--black); }
+  .strip { display: flex; align-items: center; gap: 28px; padding: 28px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+  .strip .label { font: 600 15px/1.2 var(--head); flex: none; }
+  .strip .logos { display: flex; gap: 12px; }
+  .strip .logo { width: 52px; height: 52px; }
+  .latest { padding: 28px; }
+  .latest h4 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 16px; }
+
+  /* ---- Job cards + list page ---- */
+  .jobs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .jobs2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .job { padding: 20px; display: grid; gap: 14px; align-content: start; text-decoration: none; transition: border-color .15s; }
+  .job:hover { border-color: var(--black); }
+  .job .top { display: flex; gap: 12px; align-items: center; }
+  .job .co { flex: 1; min-width: 0; }
+  .job .co strong { display: block; font-weight: 600; font-size: 15px; }
+  .job .co span { display: block; color: var(--grey); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job h5 { font: 600 19px/1.25 var(--head); letter-spacing: -0.015em; margin: 0; }
+  .job .foot { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--grey); padding-top: 4px; }
+  .job .foot b { color: var(--black); font-weight: 500; }
+  .listpage { display: grid; grid-template-columns: 260px 1fr; }
+  .filters { background: var(--mist); padding: 24px; border-right: 1px solid var(--line); }
+  .filters h6 { font: 600 14px/1.2 var(--body); margin: 20px 0 10px; } .filters h6:first-of-type { margin-top: 0; }
+  .filters label { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 4px 0; }
+  .filters input { width: 16px; height: 16px; accent-color: var(--black); margin: 0; }
+  .filters .btn-text { margin-top: 16px; padding: 0; height: auto; font-size: 14px; }
+  .results { padding: 24px; display: grid; gap: 18px; align-content: start; }
+  .results .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+  .results h4 { font-size: 36px; line-height: 1.1; letter-spacing: -0.03em; margin: 0; }
+  .results .sort { font-size: 14px; color: var(--grey); }
+  .results .sort b { color: var(--black); font-weight: 500; }
+
+  /* ---- Job page ---- */
+  .jobpage { padding: 16px; }
+  .banner { height: 170px; }
+  .jobhead { padding: 0 28px 24px; display: grid; grid-template-columns: 1fr auto; gap: 16px 24px; align-items: end; }
+  .jobhead .logo.lg { margin-top: -36px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .jobhead .who { font-size: 15px; margin: 14px 0 6px; } .jobhead .who a { font-weight: 600; } .jobhead .who span { color: var(--grey); }
+  .jobhead h3 { font-size: 36px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 14px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 24px; margin: 0 12px; padding: 20px 24px; background: var(--mist); border-radius: var(--r-card); }
+  .facts dt { font-size: 13px; color: var(--grey); } .facts dd { margin: 2px 0 0; font-weight: 500; }
+  .about { padding: 28px 28px 12px; max-width: 70ch; }
+  .about h4 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 8px; } .about p { margin: 0; }
+
+  /* ---- Logged-in shell (kept from v1, minus purple) ---- */
+  .shell { display: grid; grid-template-columns: 230px 1fr; }
+  .side { padding: 22px 12px; background: var(--mist); border-right: 1px solid var(--line); }
+  .side .brand { padding: 4px 12px 22px; }
+  .nav a { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: var(--r-btn); text-decoration: none; font-size: 15px; border: 1px solid transparent; }
+  .nav a:hover { background: #ECEDF0; }
+  .nav a.active { background: var(--white); border-color: var(--line); font-weight: 500; }
+  .nav .group { color: var(--grey); font-size: 13px; padding: 20px 12px 6px; }
+  .nav .sub { padding-left: 40px; color: var(--grey); }
+  .content { padding: 28px; display: grid; gap: 22px; align-content: start; }
+  .greet { font: 600 36px/1.1 var(--head); letter-spacing: -0.03em; margin: 0; }
+  .content .search { height: 52px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { padding: 18px; } .stat .t-small { margin-top: 8px; }
+  .sechead { display: flex; justify-content: space-between; align-items: baseline; }
+  .sechead h4 { font-size: 22px; letter-spacing: -0.02em; margin: 0; } .sechead a { font-size: 14px; }
+  .fyou .why { font-size: 14px; color: var(--grey); margin: 0; }
+
+  /* ---- Phone + tracker ---- */
+  .duo { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
+  .phone { width: 340px; height: 680px; border: 10px solid var(--black); border-radius: 46px; position: relative; overflow: hidden; background: var(--white); }
+  .phone .scr { padding: 30px 16px; display: grid; gap: 16px; }
+  .phone .greet { font-size: 28px; }
+  .phone .stats .t-num { font-size: 26px; } .phone .stat { padding: 12px; }
+  .phone .job { padding: 14px; gap: 10px; } .phone .job h5 { font-size: 16px; }
+  .tabbar { position: absolute; left: 10px; right: 10px; bottom: 12px; height: 62px; background: var(--white); border: 1px solid var(--line);
+            border-radius: 22px; box-shadow: 0 8px 24px rgba(0,0,0,.10); display: grid; grid-template-columns: repeat(5, 1fr); }
+  .tabbar a { display: grid; place-items: center; align-content: center; gap: 3px; font-size: 11px; color: var(--grey); text-decoration: none; }
+  .tabbar a.active { color: var(--black); font-weight: 600; }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .col { background: var(--mist); border-radius: var(--r-card); padding: 12px; display: grid; gap: 8px; align-content: start; }
+  .col > .pill { justify-self: start; margin-bottom: 4px; }
+  .tcard { padding: 12px; display: flex; gap: 10px; align-items: center; font-size: 14px; }
+  .tcard.dragging { box-shadow: 0 10px 28px rgba(0,0,0,.14); transform: rotate(-1.5deg); }
+
+  /* ---- Phones ---- */
+  @media (max-width: 900px) {
+    .listpage, .shell, .duo { grid-template-columns: 1fr; }
+    .filters, .side { display: none; }
+    .jobs3, .jobs2, .stats, .board, .photos { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .jobhead { grid-template-columns: 1fr; }
+    .phone { margin: 0 auto; }
+    .hero { padding: 56px 14px; }
+    .herobox { padding: 32px 18px 24px; }
+    .herobox h3, .t-hero, .intro h1 { font-size: 36px; }
+    .specimen > div { grid-template-columns: 1fr; gap: 4px; }
+    .search .btn { padding: 0 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+</svg>
+
+<div class="picker" role="group" aria-label="Background photo">
+  <span>Background photo:</span>
+  <button type="button" data-photo="sky" aria-pressed="true">Blue sky (recommended)</button>
+  <button type="button" data-photo="nyc" aria-pressed="false">New York skyline</button>
+  <button type="button" data-photo="office" aria-pressed="false">Startup office</button>
+</div>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Style guide preview, v2</h1>
+    <p>Draft for team review (issue #55), read together with <code>2026-12-01-style-guide.md</code>. Changes from v1: On-style font, no purple, no cream, real logos, a photo behind the white boxes, a fuller job list.</p>
+    <p>Use the buttons at the top to try the three background photos. Sample jobs are made up; logos belong to their companies. Nothing here is live on the site.</p>
+  </header>
+
+  <section class="block">
+    <h2>Home, logged out</h2>
+    <p class="why">The white rounded box sits on the photo (Benjamin's idea). Under it, a strip of real logos hiring now, then the latest jobs.</p>
+    <div class="site">
+      <div class="topbar"><span class="brand">Prospect</span><nav><a class="btn btn-text" href="#">Log in</a><a class="btn btn-primary" href="#">Sign up</a></nav></div>
+      <div class="photo hero">
+        <div class="herobox">
+          <h3>Startup and VC jobs for Yale students</h3>
+          <p>Roles at early-stage startups and funds in one place, with a tracker for everything you apply to.</p>
+          <div class="search"><svg class="icon"><use href="#i-search"/></svg><span>Search roles, companies or cities</span><a class="btn btn-primary" href="#">Search</a></div>
+          <div class="row chips"><span class="tag on">Product</span><span class="tag">Operations</span><span class="tag">Strategy</span><span class="tag">VC / Investing</span></div>
+        </div>
+      </div>
+      <div class="strip">
+        <span class="label">Hiring now</span>
+        <div class="logos">
+          <a class="logo" href="#" title="Ramp"><img src="2026-12-01-style-guide-assets/logos/ramp.png" alt="Ramp"></a>
+          <a class="logo" href="#" title="Mercury"><img src="2026-12-01-style-guide-assets/logos/mercury.png" alt="Mercury"></a>
+          <a class="logo" href="#" title="Plaid"><img src="2026-12-01-style-guide-assets/logos/plaid.png" alt="Plaid"></a>
+          <a class="logo" href="#" title="Linear"><img src="2026-12-01-style-guide-assets/logos/linear.png" alt="Linear"></a>
+          <a class="logo" href="#" title="Notion"><img src="2026-12-01-style-guide-assets/logos/notion.png" alt="Notion"></a>
+          <a class="logo" href="#" title="Rippling"><img src="2026-12-01-style-guide-assets/logos/rippling.png" alt="Rippling"></a>
+          <a class="logo" href="#" title="Retool"><img src="2026-12-01-style-guide-assets/logos/retool.png" alt="Retool"></a>
+          <a class="logo" href="#" title="Figma"><img src="2026-12-01-style-guide-assets/logos/figma.png" alt="Figma"></a>
+          <a class="logo" href="#" title="Stripe"><img src="2026-12-01-style-guide-assets/logos/stripe.png" alt="Stripe"></a>
+          <a class="logo" href="#" title="Vercel"><img src="2026-12-01-style-guide-assets/logos/vercel.png" alt="Vercel"></a>
+        </div>
+      </div>
+      <div class="latest">
+        <h4>Latest jobs</h4>
+        <div class="jobs3">
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/ramp.png" alt=""></span><div class="co"><strong>Ramp</strong><span>Finance automation for businesses</span></div></div><h5>Strategy &amp; Operations Associate</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Operations</span></div></a>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/mercury.png" alt=""></span><div class="co"><strong>Mercury</strong><span>Banking for startups</span></div></div><h5>Product Manager, Business Banking</h5><div class="row"><span class="tag">San Francisco, CA</span><span class="tag">Product</span></div></a>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/plaid.png" alt=""></span><div class="co"><strong>Plaid</strong><span>Connects apps to bank accounts</span></div></div><h5>BizOps Associate</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Strategy</span></div></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Job list</h2>
+    <p class="why">v1 wasted the width. Now: filters on the left, two columns of fuller cards (logo, what the company does, title, tags, posted date, Save).</p>
+    <div class="site listpage">
+      <aside class="filters">
+        <h6>Role type</h6>
+        <label><input type="checkbox" checked> Product</label><label><input type="checkbox" checked> Operations</label>
+        <label><input type="checkbox"> Strategy</label><label><input type="checkbox"> VC / Investing</label>
+        <h6>Company stage</h6>
+        <label><input type="checkbox"> Pre-seed</label><label><input type="checkbox"> Seed</label>
+        <label><input type="checkbox"> Series A</label><label><input type="checkbox" checked> Series B+</label>
+        <h6>Location</h6>
+        <label><input type="checkbox" checked> New York, NY</label><label><input type="checkbox"> San Francisco, CA</label><label><input type="checkbox"> Remote</label>
+        <a class="btn btn-text" href="#">Clear filters</a>
+      </aside>
+      <div class="results">
+        <div class="head"><h4>Startup jobs</h4><span class="sort">38 roles, sorted by <b>Newest</b></span></div>
+        <div class="search"><svg class="icon"><use href="#i-search"/></svg><span>Search roles, companies or cities</span><a class="btn btn-primary" href="#">Search</a></div>
+        <div class="jobs2">
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/ramp.png" alt=""></span><div class="co"><strong>Ramp</strong><span>Finance automation for businesses</span></div><span class="btn btn-icon" aria-label="Save job"><svg class="icon"><use href="#i-bookmark"/></svg></span></div><h5>Strategy &amp; Operations Associate</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Series B+</span><span class="tag">Operations</span></div><div class="foot"><span>Posted 2 days ago</span><b>View job</b></div></a>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/linear.png" alt=""></span><div class="co"><strong>Linear</strong><span>Project tracking for software teams</span></div><span class="btn btn-icon" aria-label="Save job"><svg class="icon"><use href="#i-bookmark"/></svg></span></div><h5>Product Operations Lead</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Series B+</span><span class="tag">Product</span></div><div class="foot"><span>Posted 3 days ago</span><b>View job</b></div></a>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/notion.png" alt=""></span><div class="co"><strong>Notion</strong><span>Docs, wikis and projects in one place</span></div><span class="btn btn-icon" aria-label="Save job"><svg class="icon"><use href="#i-bookmark"/></svg></span></div><h5>Business Operations Associate</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Series B+</span><span class="tag">Operations</span></div><div class="foot"><span>Posted 5 days ago</span><b>View job</b></div></a>
+          <a class="card job" href="#"><div class="top"><span class="logo letter">H</span><div class="co"><strong>Harbor Labs</strong><span>No logo yet, so a letter tile</span></div><span class="btn btn-icon" aria-label="Save job"><svg class="icon"><use href="#i-bookmark"/></svg></span></div><h5>Founding Product Manager</h5><div class="row"><span class="tag">New York, NY</span><span class="tag">Seed</span><span class="tag">Product</span></div><div class="foot"><span>Posted 1 week ago</span><b>View job</b></div></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Job page</h2>
+    <p class="why">Same top layout Benjamin liked, but it opens with a photo banner and the logo overlapping its edge, like a profile cover. Key facts and Save / Apply stay above the description.</p>
+    <div class="site jobpage">
+      <div class="photo banner"></div>
+      <div class="jobhead">
+        <div>
+          <span class="logo lg"><img src="2026-12-01-style-guide-assets/logos/ramp.png" alt="Ramp"></span>
+          <p class="who"><a href="#">Ramp</a> <span>Finance automation for businesses</span></p>
+          <h3>Strategy &amp; Operations Associate</h3>
+          <div class="row"><span class="tag">New York, NY</span><span class="tag">Series B+</span><span class="tag">Operations</span><span class="tag">Posted Nov 29</span></div>
+        </div>
+        <div class="row"><a class="btn btn-secondary" href="#"><svg class="icon"><use href="#i-bookmark"/></svg>Save</a><a class="btn btn-primary" href="#">Apply on company site</a></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Company stage</dt><dd>Series B+</dd></div><div><dt>Location</dt><dd>New York, NY</dd></div>
+        <div><dt>Role type</dt><dd>Operations</dd></div><div><dt>Website</dt><dd><a href="#">ramp.com</a></dd></div>
+      </dl>
+      <div class="about"><h4>About the job</h4><p>You'll work with the finance and strategy leads on pricing, planning and new markets, turning messy questions into clear recommendations the leadership team can act on.</p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Logged in, desktop</h2>
+    <p class="why">Kept from v1 (Benjamin liked it). Purple removed: the active menu item is now a white tab; "% match" uses the sky blue.</p>
+    <div class="site shell">
+      <aside class="side">
+        <div class="brand">Prospect</div>
+        <nav class="nav">
+          <a class="active" href="#"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+          <a href="#"><svg class="icon"><use href="#i-briefcase"/></svg>Jobs</a>
+          <a href="#"><svg class="icon"><use href="#i-building"/></svg>Companies</a>
+          <a href="#"><svg class="icon"><use href="#i-spark"/></svg>For you</a>
+          <a href="#"><svg class="icon"><use href="#i-board"/></svg>Tracker</a>
+          <div class="group">Account</div>
+          <a class="sub" href="#">Profile</a><a class="sub" href="#">Log out</a>
+        </nav>
+      </aside>
+      <div class="content">
+        <p class="greet">Good morning, Benjamin</p>
+        <div class="search"><svg class="icon"><use href="#i-search"/></svg><span>Search roles, companies or cities</span><a class="btn btn-primary" href="#">Search</a></div>
+        <div class="stats">
+          <div class="card stat"><div class="t-num">8</div><div class="t-small">Saved</div></div>
+          <div class="card stat"><div class="t-num">3</div><div class="t-small">Applied</div></div>
+          <div class="card stat"><div class="t-num">1</div><div class="t-small">Interviewing</div></div>
+        </div>
+        <div class="sechead"><h4>For you</h4><a href="#">See all</a></div>
+        <div class="jobs3">
+          <a class="card job fyou" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/mercury.png" alt=""></span><div class="co"><strong>Mercury</strong><span>Banking for startups</span></div></div><h5>Product Manager</h5><span class="pill match" style="justify-self:start">92% match</span><p class="why">Fintech background and interest in product.</p></a>
+          <a class="card job fyou" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/retool.png" alt=""></span><div class="co"><strong>Retool</strong><span>Build internal tools fast</span></div></div><h5>Strategic Finance Associate</h5><span class="pill match" style="justify-self:start">88% match</span><p class="why">Matches your consulting and finance experience.</p></a>
+          <a class="card job fyou" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/rippling.png" alt=""></span><div class="co"><strong>Rippling</strong><span>HR, IT and payroll in one place</span></div></div><h5>Chief of Staff</h5><span class="pill match" style="justify-self:start">81% match</span><p class="why">Strategy role close to the founders.</p></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Phone and tracker</h2>
+    <p class="why">On phones the side menu becomes a bottom tab bar. Tracker columns start with a status pill and a count; a dragged card lifts with a shadow.</p>
+    <div class="duo">
+      <div class="phone">
+        <div class="scr">
+          <p class="greet">Good morning, Benjamin</p>
+          <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+            <div class="card stat"><div class="t-num">8</div><div class="t-small">Saved</div></div>
+            <div class="card stat"><div class="t-num">3</div><div class="t-small">Applied</div></div>
+            <div class="card stat"><div class="t-num">1</div><div class="t-small">Interview</div></div>
+          </div>
+          <div class="sechead"><h4 style="font-size:19px">For you</h4><a href="#">See all</a></div>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/mercury.png" alt=""></span><div class="co"><strong>Mercury</strong><span>Banking for startups</span></div></div><h5>Product Manager</h5><span class="pill match" style="justify-self:start">92% match</span></a>
+          <a class="card job" href="#"><div class="top"><span class="logo"><img src="2026-12-01-style-guide-assets/logos/retool.png" alt=""></span><div class="co"><strong>Retool</strong><span>Build internal tools fast</span></div></div><h5>Strategic Finance Associate</h5></a>
+        </div>
+        <nav class="tabbar">
+          <a class="active" href="#"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+          <a href="#"><svg class="icon"><use href="#i-briefcase"/></svg>Jobs</a>
+          <a href="#"><svg class="icon"><use href="#i-spark"/></svg>For you</a>
+          <a href="#"><svg class="icon"><use href="#i-board"/></svg>Tracker</a>
+          <a href="#"><svg class="icon"><use href="#i-user"/></svg>Profile</a>
+        </nav>
+      </div>
+      <div class="board">
+        <div class="col"><span class="pill s-saved">Saved <span class="n">2</span></span>
+          <div class="card tcard"><span class="logo sm"><img src="2026-12-01-style-guide-assets/logos/linear.png" alt=""></span><div><strong>Product Ops Lead</strong><br><span class="t-small">Linear</span></div></div>
+          <div class="card tcard dragging"><span class="logo sm"><img src="2026-12-01-style-guide-assets/logos/notion.png" alt=""></span><div><strong>BizOps Associate</strong><br><span class="t-small">Notion</span></div></div></div>
+        <div class="col"><span class="pill s-applied">Applied <span class="n">1</span></span>
+          <div class="card tcard"><span class="logo sm"><img src="2026-12-01-style-guide-assets/logos/ramp.png" alt=""></span><div><strong>Strategy &amp; Ops Associate</strong><br><span class="t-small">Ramp</span></div></div></div>
+        <div class="col"><span class="pill s-interviewing">Interviewing <span class="n">1</span></span>
+          <div class="card tcard"><span class="logo sm"><img src="2026-12-01-style-guide-assets/logos/plaid.png" alt=""></span><div><strong>BizOps Associate</strong><br><span class="t-small">Plaid</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Background photo options</h2>
+    <p class="why">One photo for the whole site, used in three places only: home, job and company banners, log in. Free Unsplash licence; credit the photographer in the footer.</p>
+    <div class="photos">
+      <figure><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1721427192082-6eadc80751f2?w=800&q=70&auto=format')"></div><figcaption>Blue sky (recommended) <span>by Luis Olmos</span></figcaption></figure>
+      <figure><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1518235506717-e1ed3306a89b?w=800&q=70&auto=format')"></div><figcaption>New York skyline <span>by Mike Chavarri</span></figcaption></figure>
+      <figure><div class="ph" style="background-image:url('https://images.unsplash.com/photo-1556761175-4b46a572b786?w=800&q=70&auto=format')"></div><figcaption>Startup office <span>by Austin Distel</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Colours</h2>
+    <p class="why">Black and white does the work. Colour comes from the photo, the companies' own logos and the tracker statuses. Sky blue is the one accent (focus ring, "% match"), taken from the photo.</p>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:#000"></div><div><strong>Black</strong><span>#000000, text and main buttons</span></div></div>
+      <div class="swatch"><div class="chip" style="background:#6B6B6B"></div><div><strong>Grey</strong><span>#6B6B6B, secondary text</span></div></div>
+      <div class="swatch"><div class="chip" style="background:#E5E5E5"></div><div><strong>Line</strong><span>#E5E5E5, borders</span></div></div>
+      <div class="swatch"><div class="chip" style="background:#FFF"></div><div><strong>White</strong><span>#FFFFFF, page and cards</span></div></div>
+      <div class="swatch"><div class="chip" style="background:#F5F6F8"></div><div><strong>Mist</strong><span>#F5F6F8, set areas apart</span></div></div>
+      <div class="swatch"><div class="chip" style="background:#1F6FEB"></div><div><strong>Sky</strong><span>#1F6FEB, the one accent</span></div></div>
+    </div>
+    <div class="row" style="margin-top:20px">
+      <span class="pill s-saved">Saved</span><span class="pill s-applied">Applied</span><span class="pill s-interviewing">Interviewing</span>
+      <span class="pill s-offer">Offer</span><span class="pill s-rejected">Rejected</span><span class="pill match">92% match</span>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Type</h2>
+    <p class="why">Inter Tight for headlines (closest free match to on.com), Inter for text. Weight 600 at most: bold, not heavy.</p>
+    <div class="specimen">
+      <div><span class="label">Hero, home only, 56px</span><span class="t-hero">Startup and VC jobs for Yale students</span></div>
+      <div><span class="label">Page title, 36px</span><span class="t-h1">Strategy &amp; Operations Associate</span></div>
+      <div><span class="label">Section title, 22px</span><span class="t-h2">About the job</span></div>
+      <div><span class="label">Card title, 17px</span><span class="t-h3">Product Manager, Business Banking</span></div>
+      <div><span class="label">Body, 16px</span><span>You'll work with the finance and strategy leads on pricing, planning and new markets.</span></div>
+      <div><span class="label">Small, 14px</span><span class="t-small">Posted 2 days ago</span></div>
+      <div><span class="label">Big number, 36px</span><span class="t-num">24</span></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Buttons, tags, messages</h2>
+    <p class="why">One black button per area; the second action is outlined; small or destructive actions are plain text.</p>
+    <div class="row" style="margin-bottom:16px">
+      <a class="btn btn-primary" href="#">Apply on company site</a>
+      <a class="btn btn-secondary" href="#"><svg class="icon"><use href="#i-bookmark"/></svg>Save job</a>
+      <a class="btn btn-icon" href="#" aria-label="Save job"><svg class="icon"><use href="#i-bookmark"/></svg></a>
+      <a class="btn btn-text" href="#">Remove from tracker</a>
+    </div>
+    <div class="row" style="margin-bottom:16px"><span class="tag">Series B+</span><span class="tag">Operations</span><span class="tag">New York, NY</span></div>
+    <div class="msg">Saved to your tracker.</div>
+  </section>
+</div>
+
+<script>
+  // Background photo switcher (preview only).
+  document.querySelectorAll('.picker button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.documentElement.dataset.photo = b.dataset.photo;
+      document.querySelectorAll('.picker button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    });
+  });
+</script>
+</body>
+</html>
