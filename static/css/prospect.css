@@ -1030,6 +1030,10 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
 @media (max-width: 1023px) {
   .company-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Tablets: company-page rows drop the date column. Must come before the phone rule below, so phones get 56px like /jobs/. */
+@media (max-width: 899px) {
+  .job-row-compact { grid-template-columns: 64px minmax(0, 1fr) 38px; }
+}
 @media (max-width: 640px) {
   .page-head h1 { font-size: 34px; }
   .company-card { grid-template-columns: 68px minmax(0, 1fr); }
@@ -1040,9 +1044,6 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
   .pick-logo .logo-tile { --size: 36px; }
   .pick-apply { grid-column: 2; justify-self: start; margin-bottom: 14px; }
   .auth-card { margin-top: 0; padding: 24px 20px; }
-}
-@media (max-width: 899px) {
-  .job-row-compact { grid-template-columns: 64px minmax(0, 1fr) 38px; }
 }
 
 /* Keyboard focus never lands hidden behind the fixed tab bar (and the job page's action bar) on phones and tablets. */

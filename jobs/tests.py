@@ -777,3 +777,11 @@ class CompanyPagesDesignTests(TestCase):
         response = self.client.get(reverse("jobs:company_detail", args=[self.ramp.pk]))
         self.assertContains(response, "No open jobs at Ramp right now.")
         self.assertContains(response, "See jobs at other startups")
+
+    def test_phone_rule_for_company_rows_comes_after_tablet_rule(self):
+        """Issue #101: in CSS the later rule wins, so the 56px phone rule must follow the 64px tablet rule."""
+        from django.conf import settings
+        css = (settings.BASE_DIR / "static" / "css" / "prospect.css").read_text()
+        tablet = css.index(".job-row-compact { grid-template-columns: 64px")
+        phone = css.index(".job-row-compact { grid-template-columns: 56px")
+        self.assertLess(tablet, phone)
