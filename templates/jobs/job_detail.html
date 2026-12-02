@@ -22,7 +22,7 @@
         {% include "includes/logo.html" with company=job.company size=104 %}
         <div>
           <p class="company-name"><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></p>
-          <p class="banner-meta">{% for part in banner_meta %}{{ part }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+          {% if banner_meta %}<p class="banner-meta">{% for part in banner_meta %}{{ part }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
         </div>
       </div>
     </header>
@@ -47,10 +47,7 @@
           <p>{{ job.company.name }} is hiring a <strong>{{ job.title }}</strong> ({{ job.get_role_type_display }}) in {{ job.location }}.
             {% if job.is_open %}The full description, requirements and application form are on {{ job.company.name }}&rsquo;s own careers site:
             use <strong>Apply on company site</strong>.{% endif %}</p>
-          {% if job.company.description %}
-            <h3>About {{ job.company.name }}</h3>
-            <p>{{ job.company.description|linebreaksbr }}</p>
-          {% endif %}
+          <p>More about the company: <a class="link-accent" href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}&rsquo;s page on Prospect</a>, with all its open jobs.</p>
         </section>
       </div>
 
@@ -67,7 +64,7 @@
       {# Phones and tablets: Save and Apply stay in reach, fixed just above the tab bar. #}
       <div class="job-bar">
         {% include "includes/save_button.html" with job=job %}
-        <a class="button-primary" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">Apply on company site</a>
+        <a class="button-primary" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site</a>
       </div>
     {% endif %}
   </article>

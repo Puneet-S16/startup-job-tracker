@@ -217,10 +217,11 @@ class JobDetailTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertContains(response, "We build tools for fishing fleets.")
-        self.assertContains(
-            response,
-            '<a href="https://lanternfish-labs.example.com" target="_blank" rel="noopener noreferrer">Company website</a>',
-            html=True,
+        # #77: the banner links to the website by its address, e.g. "lanternfish-labs.example.com ↗".
+        self.assertRegex(
+            response.content.decode(),
+            r'<a class="banner-link" href="https://lanternfish-labs.example.com" target="_blank" rel="noopener noreferrer">'
+            r'lanternfish-labs.example.com ',
         )
 
     def test_company_section_hidden_when_no_description_or_website(self):
@@ -237,11 +238,13 @@ class JobDetailTests(TestCase):
     def test_apply_button_opens_original_posting_in_new_tab(self):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
+        # #77: "Apply on company site" in the action card (laptops) and in the bar above the tab bar (phones).
         self.assertContains(
             response,
-            '<a href="https://lanternfish-labs.example.com/careers/pm" target="_blank" rel="noopener noreferrer" role="button">Apply</a>',
-            html=True,
+            '<a class="button-primary apply-button" href="https://lanternfish-labs.example.com/careers/pm" '
+            'target="_blank" rel="noopener noreferrer">Apply on company site',
         )
+        self.assertContains(response, 'href="https://lanternfish-labs.example.com/careers/pm" target="_blank"', count=2)
 
     def test_unknown_job_shows_not_found(self):
         self.client.force_login(self.user)
@@ -255,8 +258,8 @@ class JobDetailTests(TestCase):
 
     def test_detail_uses_a_fixed_number_of_queries(self):
         self.client.force_login(self.user)
-        # Session + user + one query for the job and its company.
-        with self.assertNumQueries(3):
+        # Session + user + one query for the job and its company + which jobs I saved (for the Save button, #77).
+        with self.assertNumQueries(4):
             self.client.get(self.url)
 
 
@@ -676,3 +679,69 @@ class JobSearchTests(TestCase):
         self.assertIn('name="q"', home)
         self.assertIn('href="/jobs/?role=product"', home)
         self.assertEqual(self.titles("?role=product"), ["Product Manager"])
+
+
+class JobPageDesignTests(TestCase):
+    """Issue #77: house-colour banner, title and tags, sticky action card, phone action bar."""
+
+    def setUp(self):
+        self.job = make_job("Chief of Staff", company="Ramp", location="New York, NY", role_type=Job.RoleType.STRATEGY,
+                            apply_url="https://ramp.example.com/careers/cos")
+        Company.objects.filter(name="Ramp").update(
+            brand_tint="#F1F7C9", website="https://www.ramp.com", description="Finance automation",
+            stage=Company.Stage.SERIES_B_PLUS, location="New York, NY")
+        self.url = reverse("jobs:detail", args=[self.job.pk])
+
+    def test_banner_in_house_colour_with_back_link_website_logo_and_company_line(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('class="job-banner tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn(f'href="{reverse("jobs:list")}">&larr; All jobs</a>', html)
+        self.assertIn('href="https://www.ramp.com" target="_blank" rel="noopener noreferrer">ramp.com', html)
+        self.assertIn("logo-104", html)
+        self.assertIn('<p class="banner-meta">Finance automation · Series B+ · New York, NY</p>', html)
+
+    def test_banner_line_leaves_out_what_the_company_does_not_have(self):
+        Company.objects.filter(name="Ramp").update(description="", stage="", location="", website="")
+        html = self.client.get(self.url).content.decode()
+        self.assertNotIn('class="banner-meta"', html)
+        self.assertNotIn("ramp.com", html)
+
+    def test_title_tags_posted_and_about_the_job(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("<h1>Chief of Staff</h1>", html)
+        for tag in ["Strategy", "New York, NY", "Series B+"]:
+            self.assertIn(f'<span class="tag tag-outline">{tag}</span>', html)
+        self.assertIn("Posted <time", html)
+        self.assertIn("<h2>About the job</h2>", html)
+
+    def test_action_card_has_apply_save_and_tracker_link(self):
+        user = User.objects.create_user(email="card@example.com", password=PASSWORD)
+        self.client.force_login(user)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('<aside class="job-actions"', html)
+        self.assertIn("Apply on company site", html)
+        self.assertIn(f'action="{reverse("tracker:save", args=[self.job.pk])}"', html)
+        self.assertIn("Save job", html)
+        self.assertIn(f'Saved jobs go to your <a class="link-accent" href="{reverse("tracker:list")}">tracker</a>', html)
+        self.assertIn('<div class="job-bar">', html)
+
+    def test_saved_job_says_saved_and_opens_the_tracker(self):
+        from tracker.models import SavedJob
+
+        user = User.objects.create_user(email="saved@example.com", password=PASSWORD)
+        SavedJob.objects.create(user=user, job=self.job)
+        self.client.force_login(user)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("Saved · open tracker", html)
+        self.assertNotIn(f'action="{reverse("tracker:save", args=[self.job.pk])}"', html)
+
+    def test_logged_out_save_goes_to_sign_up_and_back(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn(f'href="/signup/?next=/jobs/{self.job.pk}/"', html)
+
+    def test_closed_job_has_notice_and_no_apply_or_phone_bar(self):
+        Job.objects.filter(pk=self.job.pk).update(is_open=False)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('id="closed-notice"', html)
+        self.assertNotIn("Apply on company site", html)
+        self.assertNotIn('<div class="job-bar">', html)
