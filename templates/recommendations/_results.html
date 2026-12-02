@@ -31,7 +31,7 @@
           <p class="job-row-company">{{ job.company.name }} · {{ job.location }} · {{ job.get_role_type_display }}</p>
           <p class="pick-reason"><span class="pick-why">Why it fits:</span> {{ reason }}</p>
         </div>
-        <a class="button-primary button-small pick-apply" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
+        <a class="button-primary button-small pick-apply" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply<span class="visually-hidden"> (opens in a new tab)</span></a>
       </article>
     {% endfor %}
   {% elif has_picks and not needs_update and not ai_error %}

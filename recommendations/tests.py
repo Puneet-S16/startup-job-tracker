@@ -94,9 +94,12 @@ class RecommendationsPageTests(RecommendationsTestCase):
         self.assertContains(
             response,
             '<a class="button-primary button-small pick-apply" href="https://lanternfish-labs.example.com/careers/pm" '
-            'target="_blank" rel="noopener noreferrer" role="button">Apply</a>',
+            'target="_blank" rel="noopener noreferrer" role="button">'
+            'Apply<span class="visually-hidden"> (opens in a new tab)</span></a>',
             html=True,
         )
+        # Screen readers hear that Apply opens a new tab (same hint as the job page).
+        self.assertContains(response, '<span class="visually-hidden"> (opens in a new tab)</span>', count=1)
 
     @patch(CALL_AI)
     def test_profile_and_jobs_are_sent_to_the_ai(self, fake_ai):
