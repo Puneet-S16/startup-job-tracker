@@ -90,9 +90,9 @@ class JobListTests(TestCase):
         for i in range(5):
             make_job(f"Role {i}", company=f"Company {i}")
         self.client.force_login(self.user)
-        # Session + user + locations for the filter dropdown + my saved job ids (#28) + one jobs
-        # query that also loads companies (no extra query per job).
-        with self.assertNumQueries(5):
+        # Session + user + locations for the filter dropdown + industries with open jobs + my saved job ids
+        # (#28) + one jobs query that also loads companies (no extra query per job).
+        with self.assertNumQueries(6):
             self.client.get(self.url)
 
 
@@ -667,7 +667,8 @@ class JobSearchTests(TestCase):
         self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
 
     def test_query_count_does_not_grow_with_search_words(self):
-        with self.assertNumQueries(2):
+        # Locations + industries with open jobs + the jobs themselves (logged out: no session or saved jobs).
+        with self.assertNumQueries(3):
             self.client.get("/jobs/?q=a+b+c+d&role=product&role=strategy&stage=seed")
 
     def test_home_search_box_and_role_chips_lead_here(self):
