@@ -480,6 +480,30 @@ class HouseColourTests(TestCase):
         with self.assertRaises(TintError):
             tint_from_image_bytes(png_bytes([(0, 0, 0, 0)]))  # fully see-through
 
+    def test_giant_images_are_refused_before_decoding(self):
+        # A tiny file can unpack into a huge image (a "decompression bomb"); it must be refused, not decoded.
+        from .tints import TintError, tint_from_image_bytes
+
+        giant = png_bytes([(220, 30, 30, 255)], size=(5000, 40), mode="RGBA")
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(giant)
+
+    def test_unexpected_error_while_reading_skips_only_that_company(self):
+        bomb = self.make_company("Bomb")
+        fine = self.make_company("Fine")
+
+        def fake_tint(data):
+            if data == b"bomb":
+                raise MemoryError("pretend Pillow ran out of memory")
+            return "#E6EFFC"
+
+        with patch("jobs.tints.fetch_image", side_effect=lambda url: b"bomb" if "bomb" in url else b"ok"), \
+                patch("jobs.tints.tint_from_image_bytes", side_effect=fake_tint):
+            call_command("pick_brand_tints", stdout=StringIO())
+        bomb.refresh_from_db(); fine.refresh_from_db()
+        self.assertEqual(bomb.brand_tint, "")
+        self.assertEqual(fine.brand_tint, "#E6EFFC")
+
     def make_company(self, name, **extra):
         return Company.objects.create(name=name, website=f"https://{name.lower()}.com", **extra)
 

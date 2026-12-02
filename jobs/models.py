@@ -3,8 +3,8 @@ from urllib.parse import urlparse
 from django.core.validators import RegexValidator
 from django.db import models
 
-# Google's icon service: a 128px square icon for most company websites (issue #72). The visitor's browser loads it;
-# our server never downloads it, so nothing is stored on disk.
+# Google's icon service: a 128px square icon for most company websites (issue #72). The visitor's browser loads it.
+# Nothing is stored on disk; the server only downloads it briefly to pick the house colour (issue #73).
 FAVICON_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
 

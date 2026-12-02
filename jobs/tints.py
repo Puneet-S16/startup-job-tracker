@@ -25,6 +25,7 @@ MIN_CONTRAST = 4.5
 TINT_LIGHTNESS = 0.94
 MAX_IMAGE_BYTES = 1_000_000
 MIN_LOGO_PX = 32           # Google's placeholder globe for unknown sites is 16px: that's not a logo
+MAX_LOGO_PX = 4096         # bigger isn't a logo; refusing it keeps memory use small on Render's free plan
 
 
 class TintError(Exception):
@@ -38,7 +39,7 @@ def fetch_image(url, timeout=5):
     if getattr(settings, "TESTING", False):  # safety net: a test that forgot to mock this fails instead of downloading
         raise TintError("downloads are switched off during tests")
     request = Request(url, headers={"User-Agent": "prospect-tint-picker/1.0"})
-    with urlopen(request, timeout=timeout) as response:  # noqa: S310 (only http(s) logo addresses reach here)
+    with urlopen(request, timeout=timeout) as response:  # noqa: S310 (logo addresses are http(s) or ftp: Django's URL check)
         data = response.read(MAX_IMAGE_BYTES + 1)
     if len(data) > MAX_IMAGE_BYTES:
         raise TintError("image too large")
@@ -73,12 +74,18 @@ def tint_from_image_bytes(data):
     from PIL import Image, UnidentifiedImageError  # imported here so the rest of the app doesn't need Pillow loaded
 
     try:
-        image = Image.open(io.BytesIO(data))
-        image.load()
-    except (UnidentifiedImageError, OSError, ValueError) as error:
+        image = Image.open(io.BytesIO(data))  # reads only the header: the size is known before any pixels are decoded
+    except Exception as error:  # incl. UnidentifiedImageError and Pillow's DecompressionBombError
         raise TintError(f"not an image ({type(error).__name__})") from error
+    # Refuse giant images before decoding them: a tiny file can unpack into gigabytes and crash the server.
+    if max(image.size) > MAX_LOGO_PX or image.size[0] * image.size[1] > MAX_LOGO_PX * MAX_LOGO_PX:
+        raise TintError("image too large to be a logo")
     if min(image.size) < MIN_LOGO_PX:
         raise TintError("image too small to be a logo")
+    try:
+        image.load()
+    except Exception as error:  # a broken or truncated file: never let it stop the other companies
+        raise TintError(f"unreadable image ({type(error).__name__})") from error
 
     image = image.convert("RGBA")
     image.thumbnail((64, 64))  # 4,096 pixels is plenty to judge colour, and fast
@@ -132,4 +139,9 @@ def pick_tint(company):
         raise
     except Exception as error:  # network down, timeout, 404...: one company's problem never stops the others
         raise TintError(f"download failed ({type(error).__name__})") from error
-    return tint_from_image_bytes(data)
+    try:
+        return tint_from_image_bytes(data)
+    except TintError:
+        raise
+    except Exception as error:  # anything unexpected while reading pixels: skip this company, keep going
+        raise TintError(f"could not read the logo ({type(error).__name__})") from error
