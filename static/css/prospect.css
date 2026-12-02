@@ -349,3 +349,40 @@ article.message { background: var(--p-well); border-color: var(--p-border); padd
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---- 7. Company logo tiles (issue #72) ------------------------------------------------------------- */
+/* White rounded square with the logo inside; corner radius is about 25% of the size. */
+.logo-tile {
+  --size: 44px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: calc(var(--size) * 0.25);
+  background: var(--p-white);
+  box-shadow: 0 0 0 1px rgba(11, 13, 16, 0.06);
+  overflow: hidden;
+}
+.logo-tile img {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+  background: var(--p-white);
+}
+.logo-initial {
+  font: 700 calc(var(--size) * 0.42) / 1 var(--p-font-display);
+  letter-spacing: -0.03em;
+  color: var(--p-ink);
+}
+.logo-30 { --size: 30px; }
+.logo-36 { --size: 36px; }
+.logo-44 { --size: 44px; }
+.logo-52 { --size: 52px; }
+.logo-64 { --size: 64px; }
+.logo-104 { --size: 104px; }
+.with-logo { display: flex; align-items: center; gap: 14px; }
+.with-logo > :not(.logo-tile) { min-width: 0; margin-bottom: 0; }

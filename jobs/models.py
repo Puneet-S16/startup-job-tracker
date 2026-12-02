@@ -1,4 +1,10 @@
+from urllib.parse import urlparse
+
 from django.db import models
+
+# Google's icon service: a 128px square icon for most company websites (issue #72). The visitor's browser loads it;
+# our server never downloads it, so nothing is stored on disk.
+FAVICON_URL = "https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
 
 class Company(models.Model):
@@ -17,6 +23,12 @@ class Company(models.Model):
     description = models.TextField(blank=True)
     # Public job board (Greenhouse, Lever or Ashby) that `manage.py import_jobs` reads, e.g. https://jobs.ashbyhq.com/linear
     careers_url = models.URLField("careers page", max_length=500, blank=True)
+    # Web address of a square logo image (issue #72). Leave empty to use the website's icon from Google.
+    # We store the address, not the file: the course doesn't allow uploads on the server's disk.
+    logo_url = models.URLField(
+        "logo address", max_length=500, blank=True,
+        help_text="Web address of a square logo image. Leave empty to use the icon of the company's website.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -24,6 +36,26 @@ class Company(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def domain(self):
+        """The website without https:// and www., e.g. "ramp.com". Empty if there's no website."""
+        host = (urlparse(self.website).hostname or "") if self.website else ""
+        return host.removeprefix("www.")
+
+    @property
+    def logo_src(self):
+        """Where the logo image comes from: the logo address if set, else the website's icon. Empty if neither."""
+        if self.logo_url:
+            return self.logo_url
+        if self.domain and not self.domain.endswith((".example.com", ".example", ".test")):  # demo data: letter only
+            return FAVICON_URL.format(domain=self.domain)
+        return ""
+
+    @property
+    def initial(self):
+        """First letter of the name, shown in the tile when there is no logo."""
+        return self.name[:1].upper()
 
 
 class JobQuerySet(models.QuerySet):
