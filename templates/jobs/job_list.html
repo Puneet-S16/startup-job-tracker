@@ -68,9 +68,25 @@
       </div>
     </form>
     <script>
-      document.getElementById("job-filters").addEventListener("change", function (event) {
-        if (event.target.name !== "q") this.requestSubmit();
-      });
+      // Clicking a chip or picking a location applies it at once. The page reloads, so remember which control was used
+      // and put keyboard focus back on it (otherwise keyboard users start again from the top of the page).
+      (function () {
+        var form = document.getElementById("job-filters"), key = "job-filters-focus";
+        form.addEventListener("change", function (event) {
+          var el = event.target;
+          if (el.name === "q") return;
+          sessionStorage.setItem(key, el.type === "checkbox" ? el.name + ":" + el.value : el.name);
+          form.requestSubmit();
+        });
+        var last = sessionStorage.getItem(key);
+        sessionStorage.removeItem(key);
+        if (!last) return;
+        var parts = last.split(":");
+        var target = parts.length === 2
+          ? form.querySelector('input[name="' + CSS.escape(parts[0]) + '"][value="' + CSS.escape(parts[1]) + '"]')
+          : form.elements[last];
+        if (target && target.focus) target.focus();
+      })();
     </script>
 
     {% if jobs %}
@@ -90,7 +106,7 @@
             <div class="tags job-row-tags">
               {% if job.company.stage %}<span class="tag">{{ job.company.get_stage_display }}</span>{% endif %}
               <span class="tag">{{ job.get_role_type_display }}</span>
-              <span class="tag">{{ job.location }}</span>
+              <span class="tag" title="{{ job.location }}">{{ job.location }}</span>
             </div>
             <time class="job-row-date" datetime="{{ job.posted_date|date:'Y-m-d' }}" title="{{ job.posted_date|date:'M j, Y' }}">{{ job.posted_date|posted_ago }}</time>
             {% include "includes/save_button.html" with job=job %}
