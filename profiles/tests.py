@@ -92,4 +92,5 @@ class ProfilePageTests(TestCase):
     def test_profile_link_in_navigation_when_logged_in(self):
         self.client.force_login(self.alice)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, '<a href="/profile/">Profile</a>', html=True)
+        self.assertContains(response, 'href="/profile/"')
+        self.assertContains(response, "Profile")

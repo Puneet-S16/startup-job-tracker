@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Sign up · Funky Lobsters{% endblock %}
+{% block title %}Sign up · Prospect{% endblock %}
 
 {% block content %}
-  <article>
+  <article class="auth-card">
     <h1>Create an account</h1>
+    <p class="page-sub">Free for Yale students. Save jobs, track your applications and get picks that fit you.</p>
     <form method="post">
       {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       {{ form.as_div }}
       <button type="submit">Sign up</button>
     </form>
-    <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    <p class="auth-switch">Already have an account? <a class="link-accent" href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Log in</a></p>
   </article>
 {% endblock %}

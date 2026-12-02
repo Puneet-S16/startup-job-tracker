@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import date, timedelta
 from unittest import mock
 
@@ -14,7 +15,8 @@ class HomePageTests(TestCase):
     def test_home_page_loads_for_anonymous_visitor(self):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "You are not logged in")
+        self.assertNotContains(response, "You are logged in as")
+        self.assertContains(response, f'href="{reverse("signup")}"')
 
     def test_home_page_shows_logged_in_user(self):
         user = get_user_model().objects.create_user(email="alice@example.com", password="s3cure-pass-123")
@@ -29,18 +31,89 @@ class HomePageTests(TestCase):
         self.assertContains(response, "pico")
 
 
+class ThemeAndNavigationTests(TestCase):
+    """The Prospect theme and menu shared by every page (issue #70)."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(email="nav@example.com", password="s3cure-pass-123")
+
+    def test_site_is_called_prospect_and_loads_fonts_and_stylesheet(self):
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn("<title>Prospect</title>", html)
+        self.assertIn('class="wordmark"', html)
+        self.assertIn("/static/css/prospect.css", html)
+        self.assertIn("family=Inter+Tight", html)
+        self.assertIn('data-theme="light"', html)  # light mode only
+        self.assertNotIn("Funky Lobsters", html)
+
+    def test_stylesheet_is_served(self):
+        from django.contrib.staticfiles import finders
+
+        path = finders.find("css/prospect.css")
+        self.assertIsNotNone(path)
+        with open(path) as f:
+            css = f.read()
+        for token in ["#0B0D10", "#00356B", "#F4F6F9", "Inter Tight"]:
+            self.assertIn(token, css)
+
+    def test_menu_has_five_items_in_sidebar_and_tab_bar(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        for name in ["home", "jobs:list", "jobs:company_list", "recommendations:list", "tracker:list"]:
+            # once in the laptop sidebar, once in the phone tab bar
+            self.assertGreaterEqual(html.count(f'href="{reverse(name)}"'), 2, name)
+        self.assertIn('class="sidebar"', html)
+        self.assertIn('class="tabbar"', html)
+
+    def test_current_page_is_highlighted(self):
+        self.client.force_login(self.user)
+        cases = {
+            reverse("jobs:list"): reverse("jobs:list"),
+            reverse("jobs:company_list"): reverse("jobs:company_list"),
+            reverse("tracker:list"): reverse("tracker:list"),
+        }
+        for page, active_href in cases.items():
+            html = self.client.get(page).content.decode()
+            current = re.findall(r'href="([^"]+)" aria-current="page"', html)
+            self.assertEqual(set(current), {active_href}, page)
+            self.assertEqual(len(current), 2, page)  # sidebar and tab bar
+        # The home page has no sidebar (photo + floating menu, #74); its phone tab bar highlights Home.
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertEqual(re.findall(r'href="([^"]+)" aria-current="page"', html), [reverse("home")])
+
+    def test_logged_in_menu_has_profile_and_log_out(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn(f'href="{reverse("profiles:edit")}"', html)
+        self.assertIn(f'action="{reverse("logout")}"', html)
+        self.assertNotIn(f'href="{reverse("signup")}"', html.split('<main')[0].split('class="sidebar"')[1])
+
+    def test_logged_out_menu_has_log_in_and_sign_up(self):
+        html = self.client.get(reverse("jobs:company_list"), follow=True).content.decode()
+        layout = html.split("<main")[0]  # the menus, not the page itself
+        self.assertIn(f'href="{reverse("login")}"', layout)
+        self.assertIn(f'href="{reverse("signup")}"', layout)
+        self.assertNotIn(f'action="{reverse("logout")}"', layout)
+
+    def test_log_out_button_works(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("logout"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+
 class HomeNewestJobsTests(TestCase):
-    """Issue #46: the home page shows the 5 newest jobs to logged-in users."""
+    """Issues #46 and #74: the home page shows the newest jobs, to everyone (public since #71)."""
 
     def setUp(self):
         self.user = get_user_model().objects.create_user(email="seeker@example.com", password="s3cure-pass-123")
-        self.company = Company.objects.create(name="Lanternfish Labs", stage=Company.Stage.SEED)
+        self.company = Company.objects.create(name="Lanternfish Labs", stage=Company.Stage.SEED,
+                                              description="Developer tools for data teams.")
 
-    def make_jobs(self, count):
+    def make_jobs(self, count, company=None):
         # Job 1 is the oldest; job <count> is the newest.
         return [
             Job.objects.create(
-                company=self.company,
+                company=company or self.company,
                 title=f"Role {i}",
                 location=f"City {i}",
                 posted_date=date(2026, 11, 1) + timedelta(days=i),
@@ -49,51 +122,92 @@ class HomeNewestJobsTests(TestCase):
             for i in range(1, count + 1)
         ]
 
-    def test_logged_in_user_sees_the_5_newest_jobs_newest_first(self):
-        jobs = self.make_jobs(7)
-        self.client.force_login(self.user)
-        response = self.client.get(reverse("home"))
-        shown = list(response.context["newest_jobs"])
-        self.assertEqual([job.title for job in shown], ["Role 7", "Role 6", "Role 5", "Role 4", "Role 3"])
-        self.assertNotContains(response, "Role 2<")
-        self.assertNotContains(response, "Role 1<")
+    def test_shows_the_6_newest_jobs_newest_first(self):
+        self.make_jobs(8)
+        for logged_in in [False, True]:
+            if logged_in:
+                self.client.force_login(self.user)
+            response = self.client.get(reverse("home"))
+            shown = list(response.context["newest_jobs"])
+            self.assertEqual([job.title for job in shown], ["Role 8", "Role 7", "Role 6", "Role 5", "Role 4", "Role 3"])
+            self.assertNotContains(response, ">Role 2<")
 
-    def test_each_job_shows_title_company_location_and_links_to_it(self):
+    def test_each_card_shows_title_company_place_date_and_links_to_the_job(self):
         job = self.make_jobs(1)[0]
-        self.client.force_login(self.user)
-        response = self.client.get(reverse("home"))
-        self.assertContains(
-            response, f'<a href="{reverse("jobs:detail", args=[job.pk])}"><strong>Role 1</strong></a>', html=True
-        )
-        self.assertContains(response, "Lanternfish Labs · City 1")
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(f'href="{reverse("jobs:detail", args=[job.pk])}">Role 1</a>', html)
+        self.assertIn("Lanternfish Labs", html)
+        self.assertIn("Developer tools for data teams.", html)
+        self.assertIn("City 1 · ", html)
+        self.assertIn('datetime="2026-11-02"', html)
 
-    def test_see_all_jobs_link(self):
-        self.make_jobs(1)
-        self.client.force_login(self.user)
+    def test_see_all_link_counts_open_jobs(self):
+        self.make_jobs(3)
+        Job.objects.filter(title="Role 1").update(is_open=False)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, f'href="{reverse("jobs:list")}" role="button"')
-        self.assertContains(response, "See all jobs")
+        self.assertContains(response, f'href="{reverse("jobs:list")}">See all 2 jobs</a>')
 
     def test_empty_state(self):
-        self.client.force_login(self.user)
         response = self.client.get(reverse("home"))
         self.assertContains(response, "No jobs yet")
-        self.assertNotContains(response, 'class="job"')
-        self.assertNotContains(response, "See all jobs")
+        self.assertNotContains(response, 'class="job-card')
+        self.assertNotContains(response, "See all")
+        self.assertNotContains(response, "Hiring now")
 
-    def test_logged_out_visitor_sees_intro_with_buttons_not_jobs(self):
-        self.make_jobs(3)
-        response = self.client.get(reverse("home"))
-        self.assertContains(response, 'id="intro"')
-        self.assertContains(response, f'<a href="{reverse("login")}" role="button">Log in</a>', html=True)
-        self.assertContains(response, f'<a href="{reverse("signup")}" role="button" class="secondary">Sign up</a>', html=True)
-        self.assertNotContains(response, "Newest jobs")
-        self.assertNotContains(response, "Role 3")
+    def test_headline_search_and_role_chips(self):
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn("Startup and VC jobs for Yale students", html)
+        self.assertIn(f'action="{reverse("jobs:list")}"', html)
+        self.assertIn('name="q"', html)
+        for value in ["product", "operations", "strategy", "vc_investing"]:
+            self.assertIn(f'href="{reverse("jobs:list")}?role={value}"', html)
+        self.assertNotIn("?role=other", html)
+
+    def test_hiring_now_ticker_lists_companies_with_open_job_counts(self):
+        busy = Company.objects.create(name="Busy Co", brand_tint="#E6EFFC")
+        self.make_jobs(3, company=busy)
+        self.make_jobs(1)
+        Company.objects.create(name="No Jobs Co")
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn("Hiring now", html)
+        self.assertIn("▲ 3 open", html)
+        self.assertIn("▲ 1 open", html)
+        self.assertNotIn("No Jobs Co", html)
+        self.assertLess(html.index("Busy Co"), html.index("Lanternfish Labs"))  # most open jobs first
+        self.assertIn(f'href="{reverse("jobs:company_detail", args=[busy.pk])}"', html)
+        self.assertIn('style="--tint: #E6EFFC"', html)
+        self.assertIn('aria-hidden="true"', html)  # the repeated copy for the loop is hidden from screen readers
+
+    def test_golden_gate_photo_is_self_hosted_and_credited(self):
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn("/static/img/home-golden-gate.webp", html)
+        self.assertIn("/static/img/home-golden-gate-1200.webp", html)
+        self.assertNotIn("images.unsplash.com", html)
+        self.assertIn("Maarten van den Heuvel", html)
+
+    def test_save_on_a_card(self):
+        job = self.make_jobs(1)[0]
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(f'href="{reverse("signup")}?next=/"', html)  # logged out: sign up first
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(f'action="{reverse("tracker:save", args=[job.pk])}"', html)
+
+    def test_logged_in_menu_and_status(self):
+        self.client.force_login(self.user)
+        html = self.client.get(reverse("home")).content.decode()
+        self.assertIn(f'href="{reverse("tracker:list")}"', html)
+        self.assertIn(f'action="{reverse("logout")}"', html)
+        self.assertIn("You are logged in as", html)
 
     def test_uses_a_fixed_number_of_queries(self):
         self.make_jobs(5)
         self.client.force_login(self.user)
-        with self.assertNumQueries(3):  # session + user + one query for jobs with their companies
+        # session, user, saved jobs, newest jobs with companies, open job count, ticker companies
+        with self.assertNumQueries(6):
+            self.client.get(reverse("home"))
+        self.make_jobs(20, company=Company.objects.create(name="More Co"))
+        with self.assertNumQueries(6):
             self.client.get(reverse("home"))
 
 
@@ -149,3 +263,25 @@ class HealthPageTests(TestCase):
 
     def test_only_reads(self):
         self.assertEqual(self.client.post(reverse("health")).status_code, 405)
+
+
+class PostedAgoTests(TestCase):
+    """The "2 days ago"-style dates on job cards and rows (review follow-up from #85)."""
+
+    def test_wording(self):
+        from core.templatetags.prospect import posted_ago
+
+        today = date(2026, 11, 20)
+        cases = {
+            today: "today",
+            today + timedelta(days=1): "today",
+            today - timedelta(days=1): "yesterday",
+            today - timedelta(days=3): "3 days ago",
+            today - timedelta(days=7): "1 week ago",
+            today - timedelta(days=20): "2 weeks ago",
+            date(2026, 10, 3): "Oct 3",
+            date(2025, 10, 3): "Oct 3, 2025",
+            None: "",
+        }
+        for day, expected in cases.items():
+            self.assertEqual(posted_ago(day, today), expected, day)

@@ -33,9 +33,14 @@ class JobListTests(TestCase):
     def test_url_is_jobs(self):
         self.assertEqual(self.url, "/jobs/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        response = self.client.get(self.url)
-        self.assertRedirects(response, f"{reverse('login')}?next=/jobs/")
+    def test_logged_out_visitor_can_browse_jobs(self):
+        # Public since #71: logged-out visitors see the list; Save leads to sign up and comes back here.
+        job = make_job("Founding Product Manager")
+        response = self.client.get(self.url + "?role=product")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Founding Product Manager")
+        self.assertContains(response, f'href="{reverse("signup")}?next=/jobs/%3Frole%3Dproduct"')
+        self.assertNotContains(response, f'action="{reverse("tracker:save", args=[job.pk])}"')
 
     def test_logged_in_user_sees_every_job_with_its_details(self):
         make_job("Founding Product Manager", location="Remote", role_type=Job.RoleType.PRODUCT)
@@ -56,21 +61,19 @@ class JobListTests(TestCase):
         titles = [job.title for job in self.client.get(self.url).context["jobs"]]
         self.assertEqual(titles, ["Newest role", "Middle role", "Older role"])
 
-    def test_apply_link_opens_original_posting_in_new_tab(self):
-        make_job("Founding Product Manager", apply_url="https://lanternfish-labs.example.com/careers/pm")
+    def test_apply_is_on_the_job_page_not_the_list(self):
+        # Design 2a (#75): rows have only Save; "Apply on company site" lives on the job page.
+        job = make_job("Founding Product Manager", apply_url="https://lanternfish-labs.example.com/careers/pm")
         self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        self.assertContains(
-            response,
-            '<a href="https://lanternfish-labs.example.com/careers/pm" target="_blank" rel="noopener noreferrer" role="button">Apply</a>',
-            html=True,
-        )
+        self.assertNotContains(self.client.get(self.url), "https://lanternfish-labs.example.com/careers/pm")
+        detail = self.client.get(reverse("jobs:detail", args=[job.pk]))
+        self.assertContains(detail, 'href="https://lanternfish-labs.example.com/careers/pm" target="_blank"')
 
     def test_each_job_title_links_to_its_detail_page(self):
         job = make_job("Founding Product Manager")
         self.client.force_login(self.user)
         response = self.client.get(self.url)
-        self.assertContains(response, f'<a href="/jobs/{job.pk}/">Founding Product Manager</a>', html=True)
+        self.assertRegex(response.content.decode(), rf'<a [^>]*href="/jobs/{job.pk}/">Founding Product Manager</a>')
 
     def test_empty_state(self):
         self.client.force_login(self.user)
@@ -81,7 +84,7 @@ class JobListTests(TestCase):
     def test_jobs_link_in_navigation_when_logged_in(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, '<a href="/jobs/">Jobs</a>', html=True)
+        self.assertRegex(response.content.decode(), r'href="/jobs/"[^>]*>.*?Jobs</a>')
 
     def test_list_uses_a_fixed_number_of_queries(self):
         for i in range(5):
@@ -113,13 +116,17 @@ class JobFilterTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return sorted(job.title for job in response.context["jobs"])
 
-    def test_page_has_three_dropdowns_with_their_options(self):
+    def test_page_has_role_and_stage_chips_and_a_location_dropdown(self):
+        # #76: Role and Stage are chips (checkboxes, so several can be picked); Location stays a dropdown.
         response = self.client.get("/jobs/")
-        for name in ["role", "location", "stage"]:
-            self.assertContains(response, f'<select name="{name}">')
-        for option in ["Product", "Operations", "Strategy", "VC / Investing", "Other",
-                       "New York, NY", "Boston, MA",
-                       "Pre-seed", "Seed", "Series A", "Series B+"]:
+        for value, label in [("product", "Product"), ("operations", "Operations"), ("strategy", "Strategy"),
+                             ("vc_investing", "VC / Investing"), ("other", "Other")]:
+            self.assertContains(response, f'<input type="checkbox" name="role" value="{value}">{label}</label>')
+        for value, label in [("pre_seed", "Pre-seed"), ("seed", "Seed"), ("series_a", "Series A"),
+                             ("series_b_plus", "Series B+")]:
+            self.assertContains(response, f'<input type="checkbox" name="stage" value="{value}">{label}</label>')
+        self.assertContains(response, '<select name="location">')
+        for option in ["New York, NY", "Boston, MA"]:
             self.assertContains(response, f">{option}</option>")
 
     def test_no_filters_shows_every_job_and_no_clear_link(self):
@@ -145,14 +152,16 @@ class JobFilterTests(TestCase):
                          ["Seed Ops in Boston"])
 
     def test_chosen_filters_stay_selected_so_the_url_can_be_shared(self):
-        response = self.client.get("/jobs/?role=product&stage=seed")
-        self.assertContains(response, '<option value="product" selected>Product</option>', html=True)
-        self.assertContains(response, '<option value="seed" selected>Seed</option>', html=True)
-        self.assertContains(response, '<form method="get" action="/jobs/" id="job-filters">')
+        response = self.client.get("/jobs/?role=product&stage=seed&location=Boston%2C+MA")
+        self.assertContains(response, 'name="role" value="product" checked>')
+        self.assertContains(response, 'name="role" value="operations">')
+        self.assertContains(response, 'name="stage" value="seed" checked>')
+        self.assertContains(response, '<option value="Boston, MA" selected>Boston, MA</option>', html=True)
+        self.assertContains(response, '<form method="get" action="/jobs/" id="job-filters"')
 
     def test_clear_filters_link_goes_back_to_the_full_list(self):
         response = self.client.get("/jobs/?role=product")
-        self.assertContains(response, '<a href="/jobs/" id="clear-filters">Clear filters</a>', html=True)
+        self.assertContains(response, '<a href="/jobs/" id="clear-filters" class="filter-clear">Clear filters</a>', html=True)
 
     def test_no_results_message(self):
         response = self.client.get("/jobs/?role=vc_investing")
@@ -179,9 +188,10 @@ class JobDetailTests(TestCase):
     def test_url_is_jobs_slash_id(self):
         self.assertEqual(self.url, f"/jobs/{self.job.pk}/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        response = self.client.get(self.url)
-        self.assertRedirects(response, f"{reverse('login')}?next=/jobs/{self.job.pk}/")
+    def test_logged_out_visitor_can_read_a_job(self):
+        response = self.client.get(self.url)  # public since #71
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.job.title)
 
     def test_shows_every_detail_of_the_job(self):
         self.client.force_login(self.user)
@@ -207,16 +217,12 @@ class JobDetailTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertContains(response, "We build tools for fishing fleets.")
-        self.assertContains(
-            response,
-            '<a href="https://lanternfish-labs.example.com" target="_blank" rel="noopener noreferrer">Company website</a>',
-            html=True,
+        # #77: the banner links to the website by its address, e.g. "lanternfish-labs.example.com ↗".
+        self.assertRegex(
+            response.content.decode(),
+            r'<a class="banner-link" href="https://lanternfish-labs.example.com" target="_blank" rel="noopener noreferrer">'
+            r'lanternfish-labs.example.com ',
         )
-
-    def test_company_section_hidden_when_no_description_or_website(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        self.assertNotContains(response, "About Lanternfish Labs")
 
     def test_missing_company_stage_says_not_listed(self):
         Company.objects.filter(pk=self.job.company_id).update(stage="")
@@ -227,11 +233,13 @@ class JobDetailTests(TestCase):
     def test_apply_button_opens_original_posting_in_new_tab(self):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
+        # #77: "Apply on company site" in the action card (laptops) and in the bar above the tab bar (phones).
         self.assertContains(
             response,
-            '<a href="https://lanternfish-labs.example.com/careers/pm" target="_blank" rel="noopener noreferrer" role="button">Apply</a>',
-            html=True,
+            '<a class="button-primary apply-button" href="https://lanternfish-labs.example.com/careers/pm" '
+            'target="_blank" rel="noopener noreferrer">Apply on company site',
         )
+        self.assertContains(response, 'href="https://lanternfish-labs.example.com/careers/pm" target="_blank"', count=2)
 
     def test_unknown_job_shows_not_found(self):
         self.client.force_login(self.user)
@@ -245,8 +253,8 @@ class JobDetailTests(TestCase):
 
     def test_detail_uses_a_fixed_number_of_queries(self):
         self.client.force_login(self.user)
-        # Session + user + one query for the job and its company.
-        with self.assertNumQueries(3):
+        # Session + user + one query for the job and its company + which jobs I saved (for the Save button, #77).
+        with self.assertNumQueries(4):
             self.client.get(self.url)
 
 
@@ -269,9 +277,11 @@ class CompanyPageTests(TestCase):
         self.assertEqual(reverse("jobs:company_list"), "/companies/")
         self.assertEqual(reverse("jobs:company_detail", args=[self.zeta.pk]), f"/companies/{self.zeta.pk}/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        for url in ["/companies/", f"/companies/{self.zeta.pk}/"]:
-            self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+    def test_logged_out_visitor_can_see_companies(self):
+        for url in ["/companies/", f"/companies/{self.zeta.pk}/"]:  # public since #71
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertContains(response, "Zeta Health")
 
     def test_list_shows_every_company_sorted_by_name_with_stage_and_job_count(self):
         self.client.force_login(self.user)
@@ -304,9 +314,11 @@ class CompanyPageTests(TestCase):
         self.assertContains(response, "<h1>Zeta Health</h1>", html=True)
         for text in ["Care navigation for clinics.", "Series A", "Boston, MA", "Open jobs (2)"]:
             self.assertContains(response, text)
+        # #78: the website shows as its address ("zeta-health.example.com"), in the facts and in the banner.
         self.assertContains(
             response,
-            '<a href="https://zeta-health.example.com" target="_blank" rel="noopener noreferrer">https://zeta-health.example.com</a>',
+            '<a class="link-accent" href="https://zeta-health.example.com" target="_blank" rel="noopener noreferrer">'
+            'zeta-health.example.com</a>',
             html=True,
         )
         self.assertEqual([j.title for j in response.context["jobs"]], ["Product Lead", "Chief of Staff"])
@@ -325,13 +337,14 @@ class CompanyPageTests(TestCase):
     def test_jobs_list_links_each_company_name_to_its_page(self):
         self.client.force_login(self.user)
         response = self.client.get("/jobs/")
-        self.assertContains(response, f'<a href="/companies/{self.zeta.pk}/">Zeta Health</a>', html=True, count=2)
-        self.assertContains(response, f'<a href="/companies/{self.acme.pk}/">Acme Climate</a>', html=True, count=1)
+        html = response.content.decode()
+        self.assertEqual(html.count(f'href="/companies/{self.zeta.pk}/">Zeta Health</a>'), 2)
+        self.assertEqual(html.count(f'href="/companies/{self.acme.pk}/">Acme Climate</a>'), 1)
 
     def test_companies_link_in_navigation(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, '<a href="/companies/">Companies</a>', html=True)
+        self.assertRegex(response.content.decode(), r'href="/companies/"[^>]*>.*?Companies</a>')
 
 
 class DemoJobsSeedTests(TestCase):
@@ -367,3 +380,408 @@ class FilterHeadingTests(TestCase):
         make_job("Product Lead")
         response = self.client.get(reverse("jobs:list"), {"role": "product"})
         self.assertContains(response, "2 open roles match your filters")
+
+
+class CompanyLogoTests(TestCase):
+    """Issue #72: a logo for every company, from a stored address or the website's icon. No downloads, no files."""
+
+    def test_domain_drops_scheme_www_and_path(self):
+        self.assertEqual(Company(name="A", website="https://www.Ramp.com/about").domain, "ramp.com")
+        self.assertEqual(Company(name="B", website="http://linear.app").domain, "linear.app")
+        self.assertEqual(Company(name="C", website="").domain, "")
+
+    def test_logo_comes_from_website_icon_when_no_address_is_set(self):
+        company = Company(name="Ramp", website="https://ramp.com")
+        self.assertEqual(company.logo_src, "https://www.google.com/s2/favicons?domain=ramp.com&sz=128")
+
+    def test_logo_address_wins_over_website_icon(self):
+        company = Company(name="Ramp", website="https://ramp.com", logo_url="https://cdn.example.com/ramp.png")
+        self.assertEqual(company.logo_src, "https://cdn.example.com/ramp.png")
+
+    def test_demo_companies_with_made_up_websites_get_a_letter_not_an_icon(self):
+        self.assertEqual(Company(name="Acme", website="https://acme.example.com").logo_src, "")
+
+    def test_no_website_and_no_address_shows_first_letter_only(self):
+        company = Company.objects.create(name="mango fintech")
+        self.assertEqual(company.logo_src, "")
+        self.assertEqual(company.initial, "M")
+        make_job("Analyst", company="mango fintech")
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn('<span class="logo-initial">M</span>', html)
+        self.assertNotIn("favicons?domain=", html)
+
+    def test_logos_show_on_home_job_list_job_page_and_company_pages(self):
+        job = make_job("Product Manager", company="Ramp")
+        Company.objects.filter(name="Ramp").update(website="https://ramp.com")
+        icon = "https://www.google.com/s2/favicons?domain=ramp.com&amp;sz=128"
+        self.client.force_login(User.objects.create_user(email="logos@example.com", password=PASSWORD))
+        for url in [reverse("home"), reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
+                    reverse("jobs:company_list"), reverse("jobs:company_detail", args=[job.company.pk])]:
+            self.assertContains(self.client.get(url), f'src="{icon}"', msg_prefix=url)
+
+    def test_logo_address_can_be_edited_in_admin(self):
+        from django.contrib import admin
+
+        self.assertIn("logo_url", admin.site._registry[Company].get_fields(None))
+
+
+def png_bytes(colours, size=(64, 64), mode="RGBA"):
+    """A test logo: vertical stripes of the given colours (RGBA tuples), as PNG bytes. No downloads."""
+    import io
+
+    from PIL import Image
+
+    image = Image.new(mode, size, (255, 255, 255, 0))
+    width = size[0] // len(colours)
+    for i, colour in enumerate(colours):
+        for x in range(i * width, (i + 1) * width):
+            for y in range(size[1]):
+                image.putpixel((x, y), colour)
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+class HouseColourTests(TestCase):
+    """Issue #73: each company's light tint, picked from its logo's pixels. Logo downloads are always mocked."""
+
+    def test_colourful_logo_gives_a_light_tint_of_the_same_colour(self):
+        from .tints import INK, contrast_ratio, hex_to_rgb, tint_from_image_bytes
+
+        tint = tint_from_image_bytes(png_bytes([(220, 30, 30, 255), (255, 255, 255, 255)]))  # red logo, white background
+        r, g, b = hex_to_rgb(tint)
+        self.assertTrue(r > g and r > b, tint)        # still reddish
+        self.assertTrue(min(r, g, b) > 200, tint)     # but very light
+        self.assertGreaterEqual(contrast_ratio(tint, INK), 4.5)
+
+    def test_blue_logo_gives_a_bluish_tint(self):
+        from .tints import hex_to_rgb, tint_from_image_bytes
+
+        r, g, b = hex_to_rgb(tint_from_image_bytes(png_bytes([(20, 80, 220, 255)])))
+        self.assertTrue(b > r and b > g)
+
+    def test_black_logo_gives_a_light_grey(self):
+        from .tints import tint_from_image_bytes
+
+        tint = tint_from_image_bytes(png_bytes([(0, 0, 0, 255), (60, 60, 60, 255), (255, 255, 255, 255)]))
+        r, g, b = (int(tint[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertLessEqual(max(r, g, b) - min(r, g, b), 4)  # grey
+        self.assertGreater(r, 225)
+
+    def test_every_tint_keeps_black_text_readable(self):
+        from .tints import INK, contrast_ratio, tint_from_image_bytes
+
+        for colour in [(255, 230, 0, 255), (0, 160, 80, 255), (120, 0, 200, 255), (255, 120, 0, 255), (0, 0, 120, 255)]:
+            tint = tint_from_image_bytes(png_bytes([colour]))
+            self.assertGreaterEqual(contrast_ratio(tint, INK), 4.5, (colour, tint))
+
+    def test_unusable_images_are_refused(self):
+        from .tints import TintError, tint_from_image_bytes
+
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(b"not an image")
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(png_bytes([(220, 30, 30, 255)], size=(16, 16)))  # Google's tiny placeholder size
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(png_bytes([(0, 0, 0, 0)]))  # fully see-through
+
+    def test_giant_images_are_refused_before_decoding(self):
+        # A tiny file can unpack into a huge image (a "decompression bomb"); it must be refused, not decoded.
+        from .tints import TintError, tint_from_image_bytes
+
+        giant = png_bytes([(220, 30, 30, 255)], size=(5000, 40), mode="RGBA")
+        with self.assertRaises(TintError):
+            tint_from_image_bytes(giant)
+
+    def test_unexpected_error_while_reading_skips_only_that_company(self):
+        bomb = self.make_company("Bomb")
+        fine = self.make_company("Fine")
+
+        def fake_tint(data):
+            if data == b"bomb":
+                raise MemoryError("pretend Pillow ran out of memory")
+            return "#E6EFFC"
+
+        with patch("jobs.tints.fetch_image", side_effect=lambda url: b"bomb" if "bomb" in url else b"ok"), \
+                patch("jobs.tints.tint_from_image_bytes", side_effect=fake_tint):
+            call_command("pick_brand_tints", stdout=StringIO())
+        bomb.refresh_from_db(); fine.refresh_from_db()
+        self.assertEqual(bomb.brand_tint, "")
+        self.assertEqual(fine.brand_tint, "#E6EFFC")
+
+    def make_company(self, name, **extra):
+        return Company.objects.create(name=name, website=f"https://{name.lower()}.com", **extra)
+
+    def test_command_fills_empty_tints_and_keeps_hand_picked_ones(self):
+        red = self.make_company("Redco")
+        mine = self.make_company("Handpicked", brand_tint="#F1F7C9")
+        with patch("jobs.tints.fetch_image", return_value=png_bytes([(220, 30, 30, 255)])) as fetch:
+            call_command("pick_brand_tints", stdout=StringIO())
+        red.refresh_from_db(); mine.refresh_from_db()
+        self.assertRegex(red.brand_tint, r"^#[0-9A-F]{6}$")
+        self.assertEqual(mine.brand_tint, "#F1F7C9")  # never overwritten
+        fetch.assert_called_once_with("https://www.google.com/s2/favicons?domain=redco.com&sz=128")
+
+    def test_one_broken_logo_does_not_stop_the_others(self):
+        broken = self.make_company("Broken")
+        fine = self.make_company("Fine")
+
+        def fake_fetch(url):
+            if "broken" in url:
+                raise TimeoutError("slow site")
+            return png_bytes([(20, 80, 220, 255)])
+
+        out = StringIO()
+        with patch("jobs.tints.fetch_image", side_effect=fake_fetch):
+            call_command("pick_brand_tints", stdout=out)
+        broken.refresh_from_db(); fine.refresh_from_db()
+        self.assertEqual(broken.brand_tint, "")   # tried again next time
+        self.assertEqual(broken.tint, "#F4F6F9")  # meanwhile shows the neutral grey
+        self.assertNotEqual(fine.brand_tint, "")
+        self.assertIn("1 picked, 1 without a usable logo", out.getvalue())
+
+    def test_company_without_website_is_skipped_without_a_download(self):
+        Company.objects.create(name="Nowebsite")
+        with patch("jobs.tints.fetch_image") as fetch:
+            call_command("pick_brand_tints", stdout=StringIO())
+        fetch.assert_not_called()
+
+    def test_tint_must_be_a_hex_colour(self):
+        from django.core.exceptions import ValidationError
+
+        company = Company(name="Bad", brand_tint="red; background:url(x)")
+        with self.assertRaises(ValidationError):
+            company.full_clean()
+
+    def test_pages_paint_the_logo_area_in_the_house_colour(self):
+        job = make_job("Product Manager", company="Tinted Co")
+        Company.objects.filter(name="Tinted Co").update(brand_tint="#E6EFFC")
+        for url in [reverse("jobs:list"), reverse("jobs:detail", args=[job.pk]),
+                    reverse("jobs:company_list"), reverse("jobs:company_detail", args=[job.company.pk])]:
+            self.assertContains(self.client.get(url), 'style="--tint: #E6EFFC"', msg_prefix=url)
+
+    def test_seed_picks_house_colours_after_the_import(self):
+        with patch("accounts.management.commands.seed.call_command") as called:
+            with self.settings(SEED_IMPORTS_REAL_JOBS=True):
+                call_command("seed", stdout=StringIO(), stderr=StringIO())
+        names = [c.args[0] for c in called.call_args_list]
+        self.assertEqual(names[-1], "pick_brand_tints")
+
+
+class JobListDesignTests(TestCase):
+    """Issue #75: New York photo, one job per row with house colour, tags, date and Save."""
+
+    def test_row_shows_logo_block_title_company_tags_date_and_save(self):
+        job = make_job("Chief of Staff", company="Ramp", role_type=Job.RoleType.STRATEGY, location="New York, NY",
+                       posted=date(2026, 11, 10))
+        Company.objects.filter(name="Ramp").update(
+            brand_tint="#F1F7C9", description="Finance automation for businesses", stage=Company.Stage.SERIES_B_PLUS)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn('class="job job-row"', html)
+        self.assertIn('style="--tint: #F1F7C9"', html)
+        self.assertIn("Finance automation for businesses", html)
+        for tag in ["Series B+", "Strategy"]:
+            self.assertIn(f'<span class="tag">{tag}</span>', html)
+        # A long location is cut short with "…" on laptops, so the full text is also on hover (review of #86).
+        self.assertIn('<span class="tag" title="New York, NY">New York, NY</span>', html)
+        self.assertIn('datetime="2026-11-10"', html)
+        self.assertIn('title="Nov 10, 2026"', html)
+        self.assertIn(f'href="{reverse("jobs:detail", args=[job.pk])}"', html)
+        self.assertIn("save-button", html)
+
+    def test_new_york_photo_is_self_hosted_and_credited(self):
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn("/static/img/jobs-new-york.webp", html)
+        self.assertIn("/static/img/jobs-new-york-1200.webp", html)
+        self.assertNotIn("images.unsplash.com", html)
+        self.assertIn("Mike Chavarri", html)
+
+    def test_header_counts_roles_newest_first(self):
+        make_job("A")
+        make_job("B")
+        self.assertContains(self.client.get(reverse("jobs:list")), "2 open roles · Newest first")
+
+    def test_saved_job_row_shows_the_blue_saved_button(self):
+        from tracker.models import SavedJob
+
+        user = User.objects.create_user(email="saver@example.com", password=PASSWORD)
+        job = make_job("Saved role")
+        SavedJob.objects.create(user=user, job=job)
+        self.client.force_login(user)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        self.assertIn('class="save-icon is-saved saved-label"', html)
+
+
+class JobSearchTests(TestCase):
+    """Issue #76: keyword search, several chips per group, all in the address and applied by the server."""
+
+    def setUp(self):
+        Company.objects.create(name="Ramp", stage=Company.Stage.SERIES_B_PLUS)
+        Company.objects.create(name="Seedling AI", stage=Company.Stage.SEED)
+        Company.objects.create(name="Tidewater Ventures", stage=Company.Stage.PRE_SEED)
+        make_job("Chief of Staff", company="Ramp", location="New York, NY", role_type=Job.RoleType.STRATEGY)
+        make_job("Product Manager", company="Seedling AI", location="Boston, MA", role_type=Job.RoleType.PRODUCT)
+        make_job("Investment Associate", company="Tidewater Ventures", location="New Haven, CT",
+                 role_type=Job.RoleType.VC_INVESTING)
+
+    def titles(self, query):
+        response = self.client.get("/jobs/" + query)
+        self.assertEqual(response.status_code, 200)
+        return sorted(job.title for job in response.context["jobs"])
+
+    def test_search_matches_title_company_or_city_in_any_case(self):
+        self.assertEqual(self.titles("?q=chief"), ["Chief of Staff"])
+        self.assertEqual(self.titles("?q=RAMP"), ["Chief of Staff"])
+        self.assertEqual(self.titles("?q=new"), ["Chief of Staff", "Investment Associate"])
+        self.assertEqual(self.titles("?q=boston"), ["Product Manager"])
+
+    def test_every_word_must_match_somewhere(self):
+        self.assertEqual(self.titles("?q=product+boston"), ["Product Manager"])
+        self.assertEqual(self.titles("?q=product+haven"), [])
+
+    def test_search_box_keeps_the_words_and_shows_a_clear_link(self):
+        response = self.client.get("/jobs/?q=++ramp++")
+        self.assertContains(response, 'name="q" value="ramp"')
+        self.assertContains(response, 'id="clear-filters"')
+        self.assertContains(response, "1 open role matches your filters")
+
+    def test_no_match_message_names_the_search(self):
+        response = self.client.get("/jobs/?q=astronaut")
+        self.assertContains(response, "No jobs match &ldquo;astronaut&rdquo;.")
+
+    def test_several_roles_and_several_stages(self):
+        self.assertEqual(self.titles("?role=strategy&role=product"), ["Chief of Staff", "Product Manager"])
+        self.assertEqual(self.titles("?stage=seed&stage=pre_seed"), ["Investment Associate", "Product Manager"])
+        self.assertEqual(self.titles("?role=strategy&role=product&stage=seed"), ["Product Manager"])
+
+    def test_search_and_filters_combine(self):
+        self.assertEqual(self.titles("?q=new&role=vc_investing"), ["Investment Associate"])
+        self.assertEqual(self.titles("?q=new&location=New+York%2C+NY"), ["Chief of Staff"])
+
+    def test_unknown_values_are_dropped_but_known_ones_still_apply(self):
+        self.assertEqual(self.titles("?role=astronaut&role=strategy&stage=ipo"), ["Chief of Staff"])
+
+    def test_search_text_is_escaped(self):
+        response = self.client.get("/jobs/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_query_count_does_not_grow_with_search_words(self):
+        with self.assertNumQueries(2):
+            self.client.get("/jobs/?q=a+b+c+d&role=product&role=strategy&stage=seed")
+
+    def test_home_search_box_and_role_chips_lead_here(self):
+        home = self.client.get(reverse("home")).content.decode()
+        self.assertRegex(home, r'<form[^>]*action="/jobs/"')
+        self.assertIn('name="q"', home)
+        self.assertIn('href="/jobs/?role=product"', home)
+        self.assertEqual(self.titles("?role=product"), ["Product Manager"])
+
+
+class JobPageDesignTests(TestCase):
+    """Issue #77: house-colour banner, title and tags, sticky action card, phone action bar."""
+
+    def setUp(self):
+        self.job = make_job("Chief of Staff", company="Ramp", location="New York, NY", role_type=Job.RoleType.STRATEGY,
+                            apply_url="https://ramp.example.com/careers/cos")
+        Company.objects.filter(name="Ramp").update(
+            brand_tint="#F1F7C9", website="https://www.ramp.com", description="Finance automation",
+            stage=Company.Stage.SERIES_B_PLUS, location="New York, NY")
+        self.url = reverse("jobs:detail", args=[self.job.pk])
+
+    def test_banner_in_house_colour_with_back_link_website_logo_and_company_line(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('class="job-banner tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn(f'href="{reverse("jobs:list")}">&larr; All jobs</a>', html)
+        self.assertIn('href="https://www.ramp.com" target="_blank" rel="noopener noreferrer">ramp.com', html)
+        self.assertIn("logo-104", html)
+        self.assertIn('<p class="banner-meta">Finance automation · Series B+ · New York, NY</p>', html)
+
+    def test_banner_line_leaves_out_what_the_company_does_not_have(self):
+        Company.objects.filter(name="Ramp").update(description="", stage="", location="", website="")
+        html = self.client.get(self.url).content.decode()
+        self.assertNotIn('class="banner-meta"', html)
+        self.assertNotIn("ramp.com", html)
+
+    def test_title_tags_posted_and_about_the_job(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("<h1>Chief of Staff</h1>", html)
+        for tag in ["Strategy", "New York, NY", "Series B+"]:
+            self.assertIn(f'<span class="tag tag-outline">{tag}</span>', html)
+        self.assertIn("Posted <time", html)
+        self.assertIn("<h2>About the job</h2>", html)
+
+    def test_action_card_has_apply_save_and_tracker_link(self):
+        user = User.objects.create_user(email="card@example.com", password=PASSWORD)
+        self.client.force_login(user)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('<aside class="job-actions"', html)
+        self.assertIn("Apply on company site", html)
+        self.assertIn(f'action="{reverse("tracker:save", args=[self.job.pk])}"', html)
+        self.assertIn("Save job", html)
+        self.assertIn(f'Saved jobs go to your <a class="link-accent" href="{reverse("tracker:list")}">tracker</a>', html)
+        self.assertIn('<div class="job-bar">', html)
+
+    def test_saved_job_says_saved_and_opens_the_tracker(self):
+        from tracker.models import SavedJob
+
+        user = User.objects.create_user(email="saved@example.com", password=PASSWORD)
+        SavedJob.objects.create(user=user, job=self.job)
+        self.client.force_login(user)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("Saved · open tracker", html)
+        self.assertNotIn(f'action="{reverse("tracker:save", args=[self.job.pk])}"', html)
+
+    def test_logged_out_save_goes_to_sign_up_and_back(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn(f'href="/signup/?next=/jobs/{self.job.pk}/"', html)
+
+    def test_closed_job_has_notice_and_no_apply_but_can_still_be_saved_on_phones(self):
+        Job.objects.filter(pk=self.job.pk).update(is_open=False)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('id="closed-notice"', html)
+        self.assertNotIn("Apply on company site", html)
+        self.assertNotIn("https://ramp.example.com/careers/cos", html)
+        bar = html.split('<div class="job-bar">', 1)[1].split("</div>", 1)[0]
+        self.assertIn("save-button", bar)  # review of #88: closed jobs could not be saved on a phone
+
+    def test_apply_buttons_say_they_open_a_new_tab(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertEqual(html.count('<span class="visually-hidden"> (opens in a new tab)</span></a>'), 2)
+
+
+class CompanyPagesDesignTests(TestCase):
+    """Issue #78: company cards and company page in the new look."""
+
+    def setUp(self):
+        self.ramp = Company.objects.create(name="Ramp", brand_tint="#F1F7C9", website="https://ramp.com",
+                                           description="Finance automation", stage=Company.Stage.SERIES_B_PLUS)
+        self.job = make_job("Chief of Staff", company="Ramp")
+
+    def test_company_cards_use_house_colour_and_logo_and_count_open_jobs(self):
+        html = self.client.get(reverse("jobs:company_list")).content.decode()
+        self.assertIn('class="company company-card"', html)
+        self.assertIn('class="company-card-logo tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn("logo-52", html)
+        self.assertIn('<span class="open-count">1 open job</span>', html)
+
+    def test_company_page_has_banner_and_job_rows_with_save(self):
+        html = self.client.get(reverse("jobs:company_detail", args=[self.ramp.pk])).content.decode()
+        self.assertIn('class="job-banner tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn("&larr; All companies", html)
+        self.assertIn('class="job job-row job-row-compact"', html)
+        self.assertIn(f'href="/signup/?next=/companies/{self.ramp.pk}/"', html)  # logged-out Save
+
+    def test_company_page_empty_state_points_to_other_jobs(self):
+        Job.objects.update(is_open=False)
+        response = self.client.get(reverse("jobs:company_detail", args=[self.ramp.pk]))
+        self.assertContains(response, "No open jobs at Ramp right now.")
+        self.assertContains(response, "See jobs at other startups")
+
+    def test_phone_rule_for_company_rows_comes_after_tablet_rule(self):
+        """Issue #101: in CSS the later rule wins, so the 56px phone rule must follow the 64px tablet rule."""
+        from django.conf import settings
+        css = (settings.BASE_DIR / "static" / "css" / "prospect.css").read_text()
+        tablet = css.index(".job-row-compact { grid-template-columns: 64px")
+        phone = css.index(".job-row-compact { grid-template-columns: 56px")
+        self.assertLess(tablet, phone)

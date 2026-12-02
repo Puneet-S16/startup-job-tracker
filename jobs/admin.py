@@ -5,7 +5,7 @@ from .models import Company, Job
 
 @admin.register(Company)
 class CompanyAdmin(admin.ModelAdmin):
-    list_display = ("name", "stage", "location", "careers_url")
+    list_display = ("name", "stage", "location", "careers_url", "logo_url", "brand_tint")
     list_filter = ("stage",)
     search_fields = ("name",)
 

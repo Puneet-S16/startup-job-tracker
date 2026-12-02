@@ -21,6 +21,23 @@ class SignUpTests(TestCase):
         home = self.client.get(reverse("home"))
         self.assertContains(home, "You are logged in as")
 
+    def test_signup_returns_to_the_page_you_came_from(self):
+        # A logged-out Save button links to /signup/?next=/jobs/... (#71).
+        page = self.client.get(reverse("signup") + "?next=/jobs/%3Frole%3Dproduct")
+        self.assertContains(page, 'name="next" value="/jobs/?role=product"')
+        response = self.client.post(
+            reverse("signup"),
+            {"email": "back@example.com", "password1": PASSWORD, "password2": PASSWORD, "next": "/jobs/?role=product"},
+        )
+        self.assertRedirects(response, "/jobs/?role=product", fetch_redirect_response=False)
+
+    def test_signup_ignores_a_next_address_on_another_site(self):
+        response = self.client.post(
+            reverse("signup"),
+            {"email": "safe@example.com", "password1": PASSWORD, "password2": PASSWORD, "next": "https://evil.example.com/"},
+        )
+        self.assertRedirects(response, reverse("home"))
+
     def test_signup_rejects_duplicate_email(self):
         User.objects.create_user(email="taken@example.com", password=PASSWORD)
         response = self.client.post(
@@ -60,10 +77,27 @@ class LoginLogoutTests(TestCase):
     def test_login_fails_with_wrong_password(self):
         response = self.client.post(reverse("login"), {"username": "member@example.com", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(self.client.get(reverse("home")), "You are not logged in")
+        self.assertNotContains(self.client.get(reverse("home")), "You are logged in as")
 
     def test_logout(self):
         self.client.login(username="member@example.com", password=PASSWORD)
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("home"))
-        self.assertContains(self.client.get(reverse("home")), "You are not logged in")
+        self.assertNotContains(self.client.get(reverse("home")), "You are logged in as")
+
+
+class AuthPagesDesignTests(TestCase):
+    """Issue #78: log in and sign up link to each other and keep the page you came from (review note on #82)."""
+
+    def test_signup_links_to_login_with_next(self):
+        response = self.client.get(reverse("signup") + "?next=/jobs/%3Frole%3Dproduct")
+        self.assertContains(response, 'href="/login/?next=/jobs/%3Frole%3Dproduct"')
+        self.assertContains(response, 'class="auth-card"')
+
+    def test_login_links_to_signup_with_next(self):
+        response = self.client.get(reverse("login") + "?next=/tracker/")
+        self.assertContains(response, 'href="/signup/?next=/tracker/"')
+
+    def test_links_have_no_next_when_there_is_none(self):
+        self.assertContains(self.client.get(reverse("login")), 'href="/signup/"')
+        self.assertContains(self.client.get(reverse("signup")), 'href="/login/"')
