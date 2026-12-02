@@ -159,7 +159,7 @@ mostly just talks to the agent.
 - Local development uses a Neon Postgres "dev" database via `DATABASE_URL` in `.env`.
   Tests use a throwaway SQLite database by default (set `TEST_DATABASE_URL` to test against Postgres).
 - Staging (https://funky-lobsters-staging.onrender.com) and production (https://funky-lobsters.onrender.com) run on Render (free plan),
-  each with its own Neon database. Staging updates on every merge to `main`; production only with **Manual Deploy** in Render.
+  each with its own Neon database. Staging updates on every merge to `main`; production only on purpose: **Manual Deploy** in Render, or the **Deploy production** button in GitHub Actions (README, "Deploy").
   Both have `OPENROUTER_API_KEY` set. Which key is in use and how to swap it: README.md, "Deploy".
 
 ## Common commands
