@@ -33,9 +33,14 @@ class JobListTests(TestCase):
     def test_url_is_jobs(self):
         self.assertEqual(self.url, "/jobs/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        response = self.client.get(self.url)
-        self.assertRedirects(response, f"{reverse('login')}?next=/jobs/")
+    def test_logged_out_visitor_can_browse_jobs(self):
+        # Public since #71: logged-out visitors see the list; Save leads to sign up and comes back here.
+        job = make_job("Founding Product Manager")
+        response = self.client.get(self.url + "?role=product")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Founding Product Manager")
+        self.assertContains(response, f'href="{reverse("signup")}?next=/jobs/%3Frole%3Dproduct"')
+        self.assertNotContains(response, f'action="{reverse("tracker:save", args=[job.pk])}"')
 
     def test_logged_in_user_sees_every_job_with_its_details(self):
         make_job("Founding Product Manager", location="Remote", role_type=Job.RoleType.PRODUCT)
@@ -179,9 +184,10 @@ class JobDetailTests(TestCase):
     def test_url_is_jobs_slash_id(self):
         self.assertEqual(self.url, f"/jobs/{self.job.pk}/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        response = self.client.get(self.url)
-        self.assertRedirects(response, f"{reverse('login')}?next=/jobs/{self.job.pk}/")
+    def test_logged_out_visitor_can_read_a_job(self):
+        response = self.client.get(self.url)  # public since #71
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.job.title)
 
     def test_shows_every_detail_of_the_job(self):
         self.client.force_login(self.user)
@@ -269,9 +275,11 @@ class CompanyPageTests(TestCase):
         self.assertEqual(reverse("jobs:company_list"), "/companies/")
         self.assertEqual(reverse("jobs:company_detail", args=[self.zeta.pk]), f"/companies/{self.zeta.pk}/")
 
-    def test_logged_out_visitor_is_sent_to_login(self):
-        for url in ["/companies/", f"/companies/{self.zeta.pk}/"]:
-            self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+    def test_logged_out_visitor_can_see_companies(self):
+        for url in ["/companies/", f"/companies/{self.zeta.pk}/"]:  # public since #71
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertContains(response, "Zeta Health")
 
     def test_list_shows_every_company_sorted_by_name_with_stage_and_job_count(self):
         self.client.force_login(self.user)

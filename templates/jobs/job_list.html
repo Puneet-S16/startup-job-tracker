@@ -59,7 +59,10 @@
         </p>
         <footer class="button-row">
           <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
-          {% if job.pk in saved_job_ids %}
+          {% if not user.is_authenticated %}
+            {# Logged-out visitors can browse (#71); saving needs an account, so Save leads to sign up. #}
+            <a href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}" role="button" class="secondary save-button">Save</a>
+          {% elif job.pk in saved_job_ids %}
             <a href="{% url 'tracker:list' %}" role="button" class="secondary outline saved-label">Saved</a>
           {% else %}
             <form method="post" action="{% url 'tracker:save' job.pk %}">

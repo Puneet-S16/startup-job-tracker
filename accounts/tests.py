@@ -21,6 +21,23 @@ class SignUpTests(TestCase):
         home = self.client.get(reverse("home"))
         self.assertContains(home, "You are logged in as")
 
+    def test_signup_returns_to_the_page_you_came_from(self):
+        # A logged-out Save button links to /signup/?next=/jobs/... (#71).
+        page = self.client.get(reverse("signup") + "?next=/jobs/%3Frole%3Dproduct")
+        self.assertContains(page, 'name="next" value="/jobs/?role=product"')
+        response = self.client.post(
+            reverse("signup"),
+            {"email": "back@example.com", "password1": PASSWORD, "password2": PASSWORD, "next": "/jobs/?role=product"},
+        )
+        self.assertRedirects(response, "/jobs/?role=product", fetch_redirect_response=False)
+
+    def test_signup_ignores_a_next_address_on_another_site(self):
+        response = self.client.post(
+            reverse("signup"),
+            {"email": "safe@example.com", "password1": PASSWORD, "password2": PASSWORD, "next": "https://evil.example.com/"},
+        )
+        self.assertRedirects(response, reverse("home"))
+
     def test_signup_rejects_duplicate_email(self):
         User.objects.create_user(email="taken@example.com", password=PASSWORD)
         response = self.client.post(

@@ -1,4 +1,3 @@
-from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 
@@ -7,13 +6,19 @@ from tracker.models import SavedJob
 from .models import Company, Job
 
 
-@login_required
+def saved_job_ids(user):
+    """Ids of the jobs this user saved (none for logged-out visitors), so their button says "Saved"."""
+    if not user.is_authenticated:
+        return set()
+    return set(SavedJob.objects.filter(user=user).order_by().values_list("job_id", flat=True))
+
+
 def job_list(request):
     """All jobs in one list, newest first, narrowed by optional filters in the URL.
 
     Filters: ?role=<role type>&location=<location>&stage=<company stage>. They combine
     (a job must match every chosen filter). An unknown value is ignored, so an old or
-    mistyped link still shows jobs instead of an error. Logged-out visitors go to /login/.
+    mistyped link still shows jobs instead of an error. Public: logged-out visitors can browse too (#71).
     """
     jobs = Job.objects.open().select_related("company")  # open jobs only; one query for jobs and their companies
     locations = list(Job.objects.open().order_by("location").values_list("location", flat=True).distinct())
@@ -43,11 +48,10 @@ def job_list(request):
         "selected": {"role": role, "location": location, "stage": stage},
         "filters_active": bool(role or location or stage),
         # Which of these jobs I already saved, so their button says "Saved" instead of "Save" (issue #28).
-        "saved_job_ids": set(SavedJob.objects.filter(user=request.user).order_by().values_list("job_id", flat=True)),
+        "saved_job_ids": saved_job_ids(request.user),
     })
 
 
-@login_required
 def job_detail(request, pk):
     """Everything about one job. An unknown job id shows the normal "not found" page.
 
@@ -56,14 +60,12 @@ def job_detail(request, pk):
     return render(request, "jobs/job_detail.html", {"job": job})
 
 
-@login_required
 def company_list(request):
     """Every company, A to Z, with how many open jobs each has (counted in the same query)."""
     companies = Company.objects.annotate(job_count=Count("jobs", filter=Q(jobs__is_open=True))).order_by("name")
     return render(request, "jobs/company_list.html", {"companies": companies})
 
 
-@login_required
 def company_detail(request, pk):
     """One company: what it does, its stage, and all its open jobs (newest first).
     An unknown company id shows the normal "not found" page."""
