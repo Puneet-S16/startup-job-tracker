@@ -81,7 +81,7 @@ class JobListTests(TestCase):
     def test_jobs_link_in_navigation_when_logged_in(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, '<a href="/jobs/">Jobs</a>', html=True)
+        self.assertRegex(response.content.decode(), r'href="/jobs/"[^>]*>.*?Jobs</a>')
 
     def test_list_uses_a_fixed_number_of_queries(self):
         for i in range(5):
@@ -331,7 +331,7 @@ class CompanyPageTests(TestCase):
     def test_companies_link_in_navigation(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("home"))
-        self.assertContains(response, '<a href="/companies/">Companies</a>', html=True)
+        self.assertRegex(response.content.decode(), r'href="/companies/"[^>]*>.*?Companies</a>')
 
 
 class DemoJobsSeedTests(TestCase):

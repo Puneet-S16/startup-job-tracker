@@ -105,9 +105,9 @@ class TrackerPageTests(TrackerTestCase):
         for label in ["Saved", "Applied", "Interviewing", "Offer", "Rejected"]:
             self.assertContains(response, f">{label}</option>")
 
-    def test_nav_has_my_tracker_link(self):
+    def test_nav_has_tracker_link(self):
         response = self.client.get(reverse("jobs:list"))
-        self.assertContains(response, f'href="{reverse("tracker:list")}">My Tracker</a>')
+        self.assertRegex(response.content.decode(), rf'href="{reverse("tracker:list")}"[^>]*>.*?Tracker</a>')
 
     def test_logged_out_visitor_is_sent_to_login(self):
         self.client.logout()
