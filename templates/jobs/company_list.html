@@ -48,7 +48,7 @@
     <div class="directory">
       {% for company in companies %}
         <article class="company company-card directory-row">
-          <div class="company-card-logo directory-logo">
+          <div class="company-card-logo tinted directory-logo" style="--tint: {{ company.tint }}">
             {% include "includes/logo.html" with company=company size=52 %}
           </div>
           <div class="directory-main">
