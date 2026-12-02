@@ -221,3 +221,25 @@ class StatusAndRemoveTests(TrackerTestCase):
     def test_deleting_a_job_removes_it_from_trackers(self):
         self.pm.delete()
         self.assertFalse(SavedJob.objects.filter(pk=self.mine.pk).exists())
+
+
+class TrackerDesignTests(TestCase):
+    """Issue #78: each column is headed by its coloured status pill; the empty tracker says what to do."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(email="pills@example.com", password="s3cure-pass-123")
+        self.client.force_login(self.user)
+
+    def test_columns_have_status_pills(self):
+        company = Company.objects.create(name="Pill Co")
+        job = Job.objects.create(company=company, title="Analyst", location="Remote", posted_date=date(2026, 11, 1),
+                                 apply_url="https://pill.example.com/jobs/1")
+        SavedJob.objects.create(user=self.user, job=job)
+        html = self.client.get(reverse("tracker:list")).content.decode()
+        for value, label in SavedJob.Status.choices:
+            self.assertIn(f'<span class="status status-{value}">{label}</span>', html)
+
+    def test_empty_tracker_explains_the_next_step(self):
+        response = self.client.get(reverse("tracker:list"))
+        self.assertContains(response, 'class="empty-card" id="empty-tracker"')
+        self.assertContains(response, "you move them along as you")

@@ -3,21 +3,22 @@
 {% block title %}My profile · Prospect{% endblock %}
 
 {% block content %}
-  <hgroup>
+  <div class="page-head">
     <h1>My profile</h1>
-    <p>Tell us about yourself so we can recommend startup jobs that fit. Only you can see this.</p>
-  </hgroup>
+    <p class="page-sub">Tell us about yourself so we can recommend startup jobs that fit. Only you can see this.</p>
+  </div>
 
-  <form method="post">
+  <form method="post" class="profile-form">
     {% csrf_token %}
     {{ form.non_field_errors }}
 
     {% for field in form %}
       {% if field.name == "preferred_role_types" or field.name == "preferred_stages" %}
-        <fieldset>
+        {# Pick as many as you like: checkboxes shown as chips, blue when picked (same as the job filters, #76). #}
+        <fieldset class="chip-fieldset">
           <legend>{{ field.label }}</legend>
           {% for checkbox in field %}
-            <label>{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+            <label class="chip chip-check">{{ checkbox.tag }}{{ checkbox.choice_label }}</label>
           {% endfor %}
           {{ field.errors }}
         </fieldset>
@@ -31,6 +32,6 @@
       {% endif %}
     {% endfor %}
 
-    <button type="submit">Save profile</button>
+    <button type="submit" class="button-inline">Save profile</button>
   </form>
 {% endblock %}

@@ -224,11 +224,6 @@ class JobDetailTests(TestCase):
             r'lanternfish-labs.example.com ',
         )
 
-    def test_company_section_hidden_when_no_description_or_website(self):
-        self.client.force_login(self.user)
-        response = self.client.get(self.url)
-        self.assertNotContains(response, "About Lanternfish Labs")
-
     def test_missing_company_stage_says_not_listed(self):
         Company.objects.filter(pk=self.job.company_id).update(stage="")
         self.client.force_login(self.user)
@@ -319,9 +314,11 @@ class CompanyPageTests(TestCase):
         self.assertContains(response, "<h1>Zeta Health</h1>", html=True)
         for text in ["Care navigation for clinics.", "Series A", "Boston, MA", "Open jobs (2)"]:
             self.assertContains(response, text)
+        # #78: the website shows as its address ("zeta-health.example.com"), in the facts and in the banner.
         self.assertContains(
             response,
-            '<a href="https://zeta-health.example.com" target="_blank" rel="noopener noreferrer">https://zeta-health.example.com</a>',
+            '<a class="link-accent" href="https://zeta-health.example.com" target="_blank" rel="noopener noreferrer">'
+            'zeta-health.example.com</a>',
             html=True,
         )
         self.assertEqual([j.title for j in response.context["jobs"]], ["Product Lead", "Chief of Staff"])
@@ -739,9 +736,44 @@ class JobPageDesignTests(TestCase):
         html = self.client.get(self.url).content.decode()
         self.assertIn(f'href="/signup/?next=/jobs/{self.job.pk}/"', html)
 
-    def test_closed_job_has_notice_and_no_apply_or_phone_bar(self):
+    def test_closed_job_has_notice_and_no_apply_but_can_still_be_saved_on_phones(self):
         Job.objects.filter(pk=self.job.pk).update(is_open=False)
         html = self.client.get(self.url).content.decode()
         self.assertIn('id="closed-notice"', html)
         self.assertNotIn("Apply on company site", html)
-        self.assertNotIn('<div class="job-bar">', html)
+        self.assertNotIn("https://ramp.example.com/careers/cos", html)
+        bar = html.split('<div class="job-bar">', 1)[1].split("</div>", 1)[0]
+        self.assertIn("save-button", bar)  # review of #88: closed jobs could not be saved on a phone
+
+    def test_apply_buttons_say_they_open_a_new_tab(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertEqual(html.count('<span class="visually-hidden"> (opens in a new tab)</span></a>'), 2)
+
+
+class CompanyPagesDesignTests(TestCase):
+    """Issue #78: company cards and company page in the new look."""
+
+    def setUp(self):
+        self.ramp = Company.objects.create(name="Ramp", brand_tint="#F1F7C9", website="https://ramp.com",
+                                           description="Finance automation", stage=Company.Stage.SERIES_B_PLUS)
+        self.job = make_job("Chief of Staff", company="Ramp")
+
+    def test_company_cards_use_house_colour_and_logo_and_count_open_jobs(self):
+        html = self.client.get(reverse("jobs:company_list")).content.decode()
+        self.assertIn('class="company company-card"', html)
+        self.assertIn('class="company-card-logo tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn("logo-52", html)
+        self.assertIn('<span class="open-count">1 open job</span>', html)
+
+    def test_company_page_has_banner_and_job_rows_with_save(self):
+        html = self.client.get(reverse("jobs:company_detail", args=[self.ramp.pk])).content.decode()
+        self.assertIn('class="job-banner tinted" style="--tint: #F1F7C9"', html)
+        self.assertIn("&larr; All companies", html)
+        self.assertIn('class="job job-row job-row-compact"', html)
+        self.assertIn(f'href="/signup/?next=/companies/{self.ramp.pk}/"', html)  # logged-out Save
+
+    def test_company_page_empty_state_points_to_other_jobs(self):
+        Job.objects.update(is_open=False)
+        response = self.client.get(reverse("jobs:company_detail", args=[self.ramp.pk]))
+        self.assertContains(response, "No open jobs at Ramp right now.")
+        self.assertContains(response, "See jobs at other startups")

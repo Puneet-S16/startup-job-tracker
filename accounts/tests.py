@@ -84,3 +84,20 @@ class LoginLogoutTests(TestCase):
         response = self.client.post(reverse("logout"))
         self.assertRedirects(response, reverse("home"))
         self.assertNotContains(self.client.get(reverse("home")), "You are logged in as")
+
+
+class AuthPagesDesignTests(TestCase):
+    """Issue #78: log in and sign up link to each other and keep the page you came from (review note on #82)."""
+
+    def test_signup_links_to_login_with_next(self):
+        response = self.client.get(reverse("signup") + "?next=/jobs/%3Frole%3Dproduct")
+        self.assertContains(response, 'href="/login/?next=/jobs/%3Frole%3Dproduct"')
+        self.assertContains(response, 'class="auth-card"')
+
+    def test_login_links_to_signup_with_next(self):
+        response = self.client.get(reverse("login") + "?next=/tracker/")
+        self.assertContains(response, 'href="/signup/?next=/tracker/"')
+
+    def test_links_have_no_next_when_there_is_none(self):
+        self.assertContains(self.client.get(reverse("login")), 'href="/signup/"')
+        self.assertContains(self.client.get(reverse("signup")), 'href="/login/"')

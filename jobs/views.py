@@ -92,4 +92,8 @@ def company_detail(request, pk):
     An unknown company id shows the normal "not found" page."""
     company = get_object_or_404(Company, pk=pk)
     jobs = company.jobs.open()  # open jobs only; Job's default ordering is newest first
-    return render(request, "jobs/company_detail.html", {"company": company, "jobs": jobs})
+    return render(request, "jobs/company_detail.html", {
+        "company": company,
+        "jobs": jobs,
+        "saved_job_ids": saved_job_ids(request.user),  # for each row's Save button (#78)
+    })

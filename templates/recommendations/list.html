@@ -3,10 +3,10 @@
 {% block title %}Recommended for you · Prospect{% endblock %}
 
 {% block content %}
-  <hgroup>
+  <div class="page-head">
     <h1>Recommended for you</h1>
-    <p>Up to 5 jobs our AI picked for your profile, with the reason for each.</p>
-  </hgroup>
+    <p class="page-sub">Up to 5 jobs our AI picked for your profile, with the reason for each.</p>
+  </div>
 
   <div id="recommendations" aria-live="polite"
        data-update-url="{% url 'recommendations:update' %}"
