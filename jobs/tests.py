@@ -580,8 +580,10 @@ class JobListDesignTests(TestCase):
         self.assertIn('class="job job-row"', html)
         self.assertIn('style="--tint: #F1F7C9"', html)
         self.assertIn("Finance automation for businesses", html)
-        for tag in ["Series B+", "Strategy", "New York, NY"]:
+        for tag in ["Series B+", "Strategy"]:
             self.assertIn(f'<span class="tag">{tag}</span>', html)
+        # A long location is cut short with "…" on laptops, so the full text is also on hover (review of #86).
+        self.assertIn('<span class="tag" title="New York, NY">New York, NY</span>', html)
         self.assertIn('datetime="2026-11-10"', html)
         self.assertIn('title="Nov 10, 2026"', html)
         self.assertIn(f'href="{reverse("jobs:detail", args=[job.pk])}"', html)
