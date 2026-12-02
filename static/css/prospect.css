@@ -876,7 +876,8 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
     position: fixed;
     left: 0;
     right: 0;
-    bottom: var(--p-tabbar-height);
+    /* On iPhones with a home bar the tab bar grows by the safe area beyond its own 22px bottom padding. */
+    bottom: calc(var(--p-tabbar-height) + max(0px, env(safe-area-inset-bottom) - 22px));
     z-index: 40;
     display: flex;
     gap: 10px;
@@ -886,7 +887,6 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
   }
   .job-bar .save-icon { width: 52px; height: 50px; border-radius: 12px; }
   .job-bar .button-primary { flex: 1; border-radius: 12px; padding: 14px 16px; }
-  .job-page { padding-bottom: 76px; }  /* room for the bar */
 }
 @media (max-width: 640px) {
   .job-banner { gap: 28px; padding: 20px; border-radius: 24px; }
@@ -902,3 +902,157 @@ fieldset.filter-group > legend { float: left; margin: 0 2px 0 0; padding: 0; }
 /* The job page is one white panel (radius 20px, 1px border) on laptops; on phones the banner card sits on the page itself. */
 .job-page { margin: 0; padding: 12px 12px 56px; border: 1px solid var(--p-border); border-radius: 20px; box-shadow: none; }
 @media (max-width: 1023px) { .job-page { padding: 0 0 88px; border: 0; border-radius: 0; background: none; } }
+
+/* ---- 14. Companies, tracker, For you, profile, log in / sign up (issue #78) ------------------------- */
+/* Shared page heading ("Companies", "My Tracker", …) and empty-state box that says what to do next. */
+.page-head { margin-bottom: 24px; }
+.page-head h1 { margin: 0 0 8px; font-size: 48px; line-height: 1; letter-spacing: -0.045em; }
+.page-sub { margin: 0; font-size: 16px; line-height: 1.5; color: var(--p-grey); }
+.empty-card { padding: 20px 22px; border: 1px dashed var(--p-border-strong); border-radius: var(--p-radius-card); background: var(--p-well); }
+.empty-card p { margin: 0; }
+.empty-card p + .button-primary, .empty-card p + p { margin-top: 14px; }
+.section-title { margin: 40px 0 14px; font-size: 28px; line-height: 1; letter-spacing: -0.03em; }
+.button-inline, button.button-inline { width: auto; }
+
+/* Companies: cards in a grid; logo block in the house colour on the left, the whole card opens the company. */
+.company-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.company-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+  background: var(--p-white);
+  box-shadow: none;
+  transition: border-color var(--pico-transition);
+}
+.company-card:hover { border-color: var(--p-border-strong); }
+.company-card-logo { display: grid; place-items: center; }
+.company-card-body { padding: 16px 18px; min-width: 0; }
+.company-card-name { margin: 0 0 4px; font-size: 18px; line-height: 1.2; letter-spacing: -0.015em; }
+.company-card-name a { color: var(--p-ink); text-decoration: none; }
+.company-card-name a::after { content: ""; position: absolute; inset: 0; }  /* whole card is the link */
+.company-card:hover .company-card-name a { text-decoration: underline; text-underline-offset: 3px; }
+.company-card-text { margin: 0 0 8px; font-size: 14px; line-height: 1.45; color: var(--p-grey); }
+.company-card-meta { margin: 0; font-size: 13px; color: var(--p-grey); }
+.open-count { color: var(--p-green); font-weight: 600; }
+
+/* Company page: the job page's banner with the name as the page title, then key facts and the open jobs. */
+.company-page { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.job-banner h1 { margin: 0 0 6px; font-size: 40px; line-height: 1.05; letter-spacing: -0.04em; }
+.company-facts { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 24px 4px 0; }
+.company-facts div { margin: 0; }
+.company-facts dt { margin: 0; font: 600 12px var(--p-font); color: var(--p-blue); }
+.company-facts dd { margin: 2px 0 0; font-size: 15px; }
+.job-row-compact { grid-template-columns: 76px minmax(0, 1fr) 92px 38px; }
+
+/* Tracker: one column per status (pill in the status colour), white cards. Scrolls sideways on phones. */
+.board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x mandatory; }
+.column {
+  flex: 1 1 0;
+  min-width: 176px;
+  min-height: 192px;
+  padding: 12px;
+  scroll-snap-align: start;
+  background: var(--p-well);
+  border-radius: var(--p-radius-card);
+  transition: outline-color .15s;
+}
+.column.drop-target { outline: 2px dashed var(--p-blue); outline-offset: 2px; }
+.column > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0; background: none; border: 0; }
+.column > header h2 { margin: 0; font-size: inherit; letter-spacing: 0; }
+.column .count { font-size: 13px; color: var(--p-grey); }
+.board .card {
+  margin: 0 0 10px;
+  padding: 12px;
+  cursor: grab;
+  background: var(--p-white);
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius);
+  box-shadow: none;
+}
+.board .card:hover { border-color: var(--p-border-strong); }
+.board .card.dragging { opacity: 0.5; }
+.board .card strong { display: block; font: 700 15px/1.25 var(--p-font-display); letter-spacing: -0.01em; overflow-wrap: break-word; }
+.board .card strong a { color: var(--p-ink); text-decoration: none; }
+.board .card strong a:hover { text-decoration: underline; }
+.board .card small { display: block; margin-top: 2px; font-size: 13px; color: var(--p-grey); }
+.board .card small a { color: var(--p-ink); font-weight: 600; text-decoration: none; }
+.board .card mark { background: #FBE4E4; color: #9B2C2C; padding: 1px 6px; border-radius: 6px; }
+.board .card form { margin: 10px 0 0; }
+.board .card select { margin: 0; padding: 5px 30px 5px 10px; height: auto; font-size: 13px; border-radius: 8px; background-position: center right 8px; }
+.board .card .card-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 8px; font-size: 13px; white-space: nowrap; }
+.board .card .card-actions a { color: var(--p-blue); }
+.board .card .card-actions form { margin: 0; }
+.board .card .card-actions button { width: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--p-grey); font-size: 13px; text-decoration: underline; }
+.empty-column { padding: 16px 0; font-size: 13px; color: var(--p-grey); text-align: center; }
+.js .move-button { display: none; }  /* with JavaScript, choosing a column in the menu moves the card straight away */
+@media (min-width: 1024px) { .column { min-width: 0; } }  /* laptops: all five columns fit side by side */
+@media (max-width: 640px) { .column { flex: 0 0 80vw; } }  /* phones: one column at a time, swipe sideways */
+
+/* For you: one card per pick, house-colour logo block, the AI's reason, and Apply. */
+.recommendation.pick-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 10px;
+  padding: 0 16px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-card);
+  box-shadow: none;
+}
+.pick-logo { align-self: stretch; display: grid; place-items: center; }
+.pick-body { padding: 16px 0; min-width: 0; }
+.pick-body .job-row-title a { color: var(--p-ink); text-decoration: none; }
+.pick-body .job-row-title a:hover { text-decoration: underline; }
+.pick-reason { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+.pick-why { font-weight: 600; color: var(--p-blue); }
+.pick-apply { white-space: nowrap; }
+.refresh-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; color: var(--p-grey); }
+.refresh-form .button-outline { padding: 8px 14px; font-size: 14px; }
+
+/* Profile: a readable column; the two "preferred" lists are chips you can pick several of. */
+.profile-form { max-width: 680px; }
+.chip-fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; border: 0; }
+.chip-fieldset > legend { width: 100%; margin-bottom: 8px; padding: 0; font-weight: 500; }
+
+/* Log in / sign up: a compact card. */
+.auth-card { max-width: 440px; margin: 24px auto 0; padding: 32px; border: 1px solid var(--p-border); border-radius: 20px; box-shadow: none; }
+.auth-card h1 { margin: 0 0 6px; font-size: 36px; line-height: 1; letter-spacing: -0.04em; }
+.auth-card .page-sub { margin-bottom: 24px; font-size: 15px; }
+.auth-switch { margin: 16px 0 0; font-size: 15px; }
+
+@media (max-width: 1023px) {
+  .company-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .page-head h1 { font-size: 34px; }
+  .company-card { grid-template-columns: 68px minmax(0, 1fr); }
+  .company-card-logo .logo-tile { --size: 40px; }
+  .job-banner h1 { font-size: 28px; }
+  .job-row-compact { grid-template-columns: 56px minmax(0, 1fr) 38px; }
+  .recommendation.pick-card { grid-template-columns: 56px minmax(0, 1fr); padding-right: 12px; gap: 12px; }
+  .pick-logo .logo-tile { --size: 36px; }
+  .pick-apply { grid-column: 2; justify-self: start; margin-bottom: 14px; }
+  .auth-card { margin-top: 0; padding: 24px 20px; }
+}
+@media (max-width: 899px) {
+  .job-row-compact { grid-template-columns: 64px minmax(0, 1fr) 38px; }
+}
+
+/* Keyboard focus never lands hidden behind the fixed tab bar (and the job page's action bar) on phones and tablets. */
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(var(--p-tabbar-height) + 16px); }
+  html:has(.job-bar) { scroll-padding-bottom: calc(var(--p-tabbar-height) + 88px); }
+}
+
+/* #78 polish: For you colour block runs the full card height on phones; quieter password rules; inline refresh line. */
+.refresh-form small { display: inline; }
+.auth-card .helptext, .auth-card .helptext li { font-size: 13px; line-height: 1.45; color: var(--p-grey); }
+.auth-card .helptext ul { margin: 4px 0 8px; padding-left: 18px; }
+@media (max-width: 640px) { .recommendation.pick-card .pick-logo { grid-row: 1 / span 2; } }

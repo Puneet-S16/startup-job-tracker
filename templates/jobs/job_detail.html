@@ -53,19 +53,19 @@
 
       <aside class="job-actions" aria-label="Apply or save">
         {% if job.is_open %}
-          <a class="button-primary apply-button" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site {% icon "out" 18 %}</a>
+          <a class="button-primary apply-button" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site {% icon "out" 18 %}<span class="visually-hidden"> (opens in a new tab)</span></a>
         {% endif %}
         {% include "includes/save_job_button.html" with job=job %}
         <p class="job-actions-help">Saved jobs go to your <a class="link-accent" href="{% url 'tracker:list' %}">tracker</a>, so you can move them to Applied once you&rsquo;ve sent it.</p>
       </aside>
     </div>
 
-    {% if job.is_open %}
-      {# Phones and tablets: Save and Apply stay in reach, fixed just above the tab bar. #}
-      <div class="job-bar">
-        {% include "includes/save_button.html" with job=job %}
-        <a class="button-primary" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site</a>
-      </div>
-    {% endif %}
+    {# Phones and tablets: Save and Apply stay in reach, fixed just above the tab bar. Closed jobs: Save only. #}
+    <div class="job-bar">
+      {% include "includes/save_button.html" with job=job %}
+      {% if job.is_open %}
+        <a class="button-primary" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply on company site<span class="visually-hidden"> (opens in a new tab)</span></a>
+      {% endif %}
+    </div>
   </article>
 {% endblock %}

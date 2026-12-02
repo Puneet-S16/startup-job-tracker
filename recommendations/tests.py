@@ -93,8 +93,8 @@ class RecommendationsPageTests(RecommendationsTestCase):
         )
         self.assertContains(
             response,
-            '<a href="https://lanternfish-labs.example.com/careers/pm" target="_blank" '
-            'rel="noopener noreferrer" role="button">Apply</a>',
+            '<a class="button-primary button-small pick-apply" href="https://lanternfish-labs.example.com/careers/pm" '
+            'target="_blank" rel="noopener noreferrer" role="button">Apply</a>',
             html=True,
         )
 
