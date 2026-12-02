@@ -59,7 +59,7 @@
       <button type="submit">Search</button>
     </form>
 
-    <div class="role-chips" aria-label="Browse by role">
+    <div class="role-chips" role="group" aria-label="Browse by role">
       {% for value, label in role_chips %}
         <a class="chip" href="{% url 'jobs:list' %}?role={{ value }}">{{ label }}</a>
       {% endfor %}

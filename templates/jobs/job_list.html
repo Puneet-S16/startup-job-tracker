@@ -1,89 +1,104 @@
 {% extends "base.html" %}
+{% load static prospect %}
 
 {% block title %}Jobs · Prospect{% endblock %}
 
-{% block content %}
-  <hgroup>
-    <h1>Startup jobs</h1>
-    <p>{{ jobs|length }} open role{{ jobs|length|pluralize }}{% if filters_active %} {{ jobs|length|pluralize:"matches,match" }} your filters{% endif %}, newest first.</p>
-  </hgroup>
+{% comment %}
+  Job list (issue #75), design 2a "Job list, option 1": a New York photo band across the main column, a white sheet
+  rising over it, the filter panel, then one job per row. The sidebar (laptop) / tab bar (phone) come from base.html.
+{% endcomment %}
 
-  {# Filters live in the URL (e.g. /jobs/?role=product&stage=seed) so a filtered list can be shared or bookmarked. #}
-  <form method="get" action="{% url 'jobs:list' %}" id="job-filters">
-    <div class="grid">
-      <label>
-        Role type
-        <select name="role">
-          <option value="">Any role</option>
-          {% for value, label in role_choices %}
-            <option value="{{ value }}"{% if selected.role == value %} selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label>
-        Location
-        <select name="location">
-          <option value="">Any location</option>
-          {% for loc in locations %}{% if loc %}
-            <option value="{{ loc }}"{% if selected.location == loc %} selected{% endif %}>{{ loc }}</option>
-          {% endif %}{% endfor %}
-        </select>
-      </label>
-      <label>
-        Company stage
-        <select name="stage">
-          <option value="">Any stage</option>
-          {% for value, label in stage_choices %}
-            <option value="{{ value }}"{% if selected.stage == value %} selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </div>
-    <button type="submit">Filter</button>
-    {% if filters_active %}
-      <a href="{% url 'jobs:list' %}" id="clear-filters">Clear filters</a>
-    {% endif %}
-  </form>
+{% block head %}
+  <style>
+    .list-photo { --photo: url("{% static 'img/jobs-new-york.webp' %}"); --photo-small: url("{% static 'img/jobs-new-york-1200.webp' %}"); }
+  </style>
+{% endblock %}
 
-  {% if jobs %}
-    {# One card per job, so every detail and the Apply button fit on a phone screen. #}
-    {% for job in jobs %}
-      <article class="job">
-        <header class="with-logo tinted" style="--tint: {{ job.company.tint }}">
-          {% include "includes/logo.html" with company=job.company size=44 %}
-          <div>
-            <strong><a href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></strong><br>
-            <small><a href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a></small>
-          </div>
-        </header>
-        <p>
-          {{ job.location }} · {{ job.get_role_type_display }} ·
-          <small>Posted <time datetime="{{ job.posted_date|date:'Y-m-d' }}">{{ job.posted_date|date:"M j, Y" }}</time></small>
-        </p>
-        <footer class="button-row">
-          <a href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer" role="button">Apply</a>
-          {% if not user.is_authenticated %}
-            {# Logged-out visitors can browse (#71); saving needs an account, so Save leads to sign up. #}
-            <a href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}" role="button" class="secondary save-button">Save</a>
-          {% elif job.pk in saved_job_ids %}
-            <a href="{% url 'tracker:list' %}" role="button" class="secondary outline saved-label">Saved</a>
-          {% else %}
-            <form method="post" action="{% url 'tracker:save' job.pk %}">
-              {% csrf_token %}
-              <input type="hidden" name="next" value="{{ request.get_full_path }}">
-              <button type="submit" class="secondary save-button">Save</button>
-            </form>
-          {% endif %}
-        </footer>
-      </article>
+{% block main %}
+  <div class="list-photo" role="img" aria-label="New York City skyline at golden hour"></div>
+  <div class="sheet list-sheet">
+    {% for message in messages %}
+      <article role="status" class="message">{{ message }}</article>
     {% endfor %}
-  {% else %}
-    <article>
-      {% if filters_active %}
-        <p id="empty-state">No jobs match these filters. <a href="{% url 'jobs:list' %}">Clear filters</a></p>
-      {% else %}
-        <p id="empty-state">No jobs yet.</p>
-      {% endif %}
-    </article>
-  {% endif %}
+
+    <div class="list-head">
+      <h1>Startup jobs</h1>
+      <p class="list-count">{{ jobs|length }} open role{{ jobs|length|pluralize }}{% if filters_active %} {{ jobs|length|pluralize:"matches,match" }} your filters{% endif %} · Newest first</p>
+    </div>
+
+    {# Filters live in the URL (e.g. /jobs/?role=product&stage=seed) so a filtered list can be shared or bookmarked. #}
+    <form method="get" action="{% url 'jobs:list' %}" id="job-filters" class="filter-panel">
+      <div class="filter-groups">
+        <label class="filter-group">
+          <span class="filter-label">Role</span>
+          <select name="role">
+            <option value="">Any role</option>
+            {% for value, label in role_choices %}
+              <option value="{{ value }}"{% if selected.role == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <label class="filter-group">
+          <span class="filter-label">Stage</span>
+          <select name="stage">
+            <option value="">Any stage</option>
+            {% for value, label in stage_choices %}
+              <option value="{{ value }}"{% if selected.stage == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <label class="filter-group">
+          <span class="filter-label">Location</span>
+          <select name="location">
+            <option value="">Anywhere</option>
+            {% for loc in locations %}{% if loc %}
+              <option value="{{ loc }}"{% if selected.location == loc %} selected{% endif %}>{{ loc }}</option>
+            {% endif %}{% endfor %}
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button type="submit">Filter</button>
+          {% if filters_active %}<a href="{% url 'jobs:list' %}" id="clear-filters">Clear filters</a>{% endif %}
+        </div>
+      </div>
+    </form>
+
+    {% if jobs %}
+      <div class="job-rows">
+        {% for job in jobs %}
+          <article class="job job-row">
+            <div class="job-row-logo tinted" style="--tint: {{ job.company.tint }}">
+              {% include "includes/logo.html" with company=job.company size=44 %}
+            </div>
+            <div class="job-row-main">
+              <h2 class="job-row-title"><a class="stretched" href="{% url 'jobs:detail' job.pk %}">{{ job.title }}</a></h2>
+              <p class="job-row-company">
+                <a class="company-link" href="{% url 'jobs:company_detail' job.company.pk %}">{{ job.company.name }}</a>{% if job.company.description %} · {{ job.company.description }}{% endif %}
+                <span class="job-row-date-inline"> · {{ job.posted_date|posted_ago }}</span>
+              </p>
+            </div>
+            <div class="tags job-row-tags">
+              {% if job.company.stage %}<span class="tag">{{ job.company.get_stage_display }}</span>{% endif %}
+              <span class="tag">{{ job.get_role_type_display }}</span>
+              <span class="tag">{{ job.location }}</span>
+            </div>
+            <time class="job-row-date" datetime="{{ job.posted_date|date:'Y-m-d' }}" title="{{ job.posted_date|date:'M j, Y' }}">{{ job.posted_date|posted_ago }}</time>
+            {% include "includes/save_button.html" with job=job %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        {% if filters_active %}
+          <p id="empty-state">No jobs match these filters. <a class="link-accent" href="{% url 'jobs:list' %}">Clear filters</a></p>
+        {% else %}
+          <p id="empty-state">No jobs yet.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <p class="photo-credit">Photo: New York City skyline from Hoboken by <a href="https://unsplash.com/@mikechv" target="_blank" rel="noopener noreferrer">Mike Chavarri</a> on <a href="https://unsplash.com/photos/new-york-city-skyline-from-hoboken-kZokA2VTKn4" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
+  </div>
 {% endblock %}
