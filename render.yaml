@@ -3,7 +3,7 @@
 # Two copies of the site, each with its OWN Neon database:
 #   - staging    (funky-lobsters-staging): updates itself on every merge to main, for testing.
 #   - production (funky-lobsters): what graders and users see. It does NOT update on merge; we promote
-#     on purpose with Render's "Manual Deploy" -> "Deploy latest commit" (see README, "Deploy").
+#     on purpose: Render's "Manual Deploy", or the "Deploy production" button in GitHub Actions (see README, "Deploy").
 services:
   - type: web
     name: funky-lobsters-staging
@@ -40,7 +40,7 @@ services:
     plan: free
     region: virginia
     branch: main
-    autoDeploy: false         # promoting to production is a deliberate step (Manual Deploy in Render)
+    autoDeploy: false         # promoting to production is a deliberate step (Manual Deploy, or the GitHub button)
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
     startCommand: python manage.py migrate --no-input && python manage.py seed && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --access-logfile -
     envVars:

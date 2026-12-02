@@ -250,9 +250,20 @@ create a new key in that service (the old one stays in git history) and update i
   Migrations and the seed command run automatically when the app starts. Seed also loads the real startups and imports
   their jobs (`jobs/data/startups.csv`, see "Importing real jobs"); `real_jobs` on `/health/` shows how many are open.
 - **Production** (Render, free plan): https://funky-lobsters.onrender.com, with its **own** Neon database
-  (separate from staging). It does **not** update on merge. To promote what's on staging:
-  Render dashboard → **funky-lobsters** → **Manual Deploy** → **Deploy latest commit**.
-  Check staging first; production is what graders and the A/B bot see.
+  (separate from staging). It does **not** update on merge. Check staging first; production is what graders and the
+  A/B bot see. **Never deploy during Kyle's announced A/B bot window.** Two ways to promote what's on `main`:
+  - **Anyone on the team, from GitHub (no Render login needed):** GitHub repo → **Actions** tab → **Deploy production**
+    in the left list → **Run workflow** → green **Run workflow**. One click, no confirmation box.
+    It refuses commits whose `tests` check didn't pass, then waits until `/health/` shows the new commit
+    (a few minutes; a green tick means production is live). File: `.github/workflows/deploy-production.yml`.
+  - **Benjamin, in Render:** Render dashboard → **funky-lobsters** → **Manual Deploy** → **Deploy latest commit**.
+    (Render's free plan allows only one workspace member, so teammates can't be added in Render.)
+- **One-time setup for the GitHub button** (Benjamin, since it needs Render):
+  1. Render dashboard → **funky-lobsters** (production, not `-staging`) → **Settings** → scroll to **Deploy Hook** → copy the link.
+     Treat it like a password: anyone with it can redeploy production.
+  2. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+     Name: `RENDER_PRODUCTION_DEPLOY_HOOK`, Secret: paste the link → **Add secret**.
+  If the link ever leaks: in Render, click **Regenerate** next to the Deploy Hook and paste the new one into the same GitHub secret.
 - **Which version is live?** Open `/health/` on either site, e.g. https://funky-lobsters.onrender.com/health/. It shows the
   short `commit` id of the running code and whether the database works (`"database": "ok"`; 503 and `"error"` if not).
 - Free Render sites sleep after about 15 minutes without visitors. The first visit shows Render's "waking up"

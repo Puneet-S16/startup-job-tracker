@@ -16,9 +16,12 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
 
 ### 2. CD: staging deploys automatically, production is promoted on purpose
 - **What:** two Render services from one `render.yaml` blueprint, each with its own Neon Postgres database. Every merge to
-  `main` redeploys staging automatically; production only changes when someone clicks **Manual Deploy** in Render, after
-  checking staging. Each start runs migrations and the idempotent seed command.
-- **Files / PRs:** `render.yaml`, README "Deploy"; issue #41, PRs #48 and #50.
+  `main` redeploys staging automatically; production only changes when someone promotes it on purpose, after checking
+  staging: either **Manual Deploy** in Render, or the **Deploy production** button in GitHub Actions, which any teammate
+  can use without a Render login. That button only deploys from `main`, refuses a commit whose `tests` check didn't pass,
+  deploys exactly that commit through Render's deploy hook (kept as a GitHub secret), and waits until production's
+  `/health/` reports the new commit. Each start runs migrations and the idempotent seed command.
+- **Files / PRs:** `render.yaml`, `.github/workflows/deploy-production.yml`, README "Deploy"; issue #41, PRs #48 and #50.
 - **See it working:** compare the `commit` on staging's and production's `/health/` (item 3): after a merge, staging shows
   the new commit and production keeps the old one until it is promoted.
 

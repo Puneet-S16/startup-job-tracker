@@ -1,0 +1,98 @@
+# "Deploy production" button. Anyone with write access to this GitHub repo can deploy production,
+# without a Render login (Render's free plan allows only one member, so teammates can't be added there).
+#
+# How to use it: GitHub repo -> Actions tab -> "Deploy production" (left list) -> "Run workflow" ->
+# click the green "Run workflow" button. That's it.
+#
+# What it does:
+#   1. Refuses to run from any branch except main (main is already selected by default).
+#   2. Refuses to deploy a commit whose automatic "tests" check didn't pass.
+#   3. Asks Render to deploy exactly that commit, using the secret deploy hook (a private link from Render)
+#      stored in GitHub as RENDER_PRODUCTION_DEPLOY_HOOK. The link itself never appears in logs.
+#   4. Waits until https://funky-lobsters.onrender.com/health/ reports the new commit, so a green tick means
+#      production really runs the new code.
+#
+# Don't deploy during Kyle's announced A/B bot window: production must stay up and unchanged then.
+name: Deploy production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read   # to see whether the "tests" check passed on this commit
+
+# Never run two production deploys at the same time; a second click waits for the first to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PRODUCTION_URL: https://funky-lobsters.onrender.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check it's main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Production can only be deployed from main (you picked $GITHUB_REF_NAME)."
+            exit 1
+          fi
+
+      - name: Check the automatic tests passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=tests" \
+            --jq '[.check_runs[] | .conclusion] | if length == 0 then "missing" else (if all(. == "success") then "success" else "failed" end) end')
+          echo "tests on ${GITHUB_SHA::7}: $result"
+          if [ "$result" != "success" ]; then
+            echo "::error::The 'tests' check on ${GITHUB_SHA::7} is '$result', not passed. Wait for it to finish (or fix it) before deploying."
+            exit 1
+          fi
+
+      - name: Ask Render to deploy this commit
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_PRODUCTION_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::The secret RENDER_PRODUCTION_DEPLOY_HOOK is not set. See README, 'Deploy', for the one-time setup."
+            exit 1
+          fi
+          # Render's deploy hook accepts ?ref=<commit> to deploy exactly the commit that passed the tests.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}")
+          echo "Render answered HTTP $status"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Render refused the deploy (HTTP $status). Check the deploy hook secret, or deploy by hand in Render."
+            exit 1
+          fi
+
+      - name: Wait until production runs the new code
+        run: |
+          want="${GITHUB_SHA::7}"
+          # Free Render builds can take several minutes, plus waking up from sleep.
+          for i in $(seq 1 60); do
+            got=$(curl -s -m 60 "$PRODUCTION_URL/health/" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("commit",""))' 2>/dev/null || true)
+            echo "attempt $i: production runs '${got:-not answering}', waiting for '$want'"
+            if [ "$got" = "$want" ]; then
+              echo "Production is live on $want."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Production didn't switch to $want within about 25 minutes. Look at the funky-lobsters service's Events in Render."
+          exit 1
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy production: ${{ job.status }}"
+            echo ""
+            echo "- Commit: \`${GITHUB_SHA::7}\` from \`main\`"
+            echo "- Started by: ${GITHUB_ACTOR}"
+            echo "- Check it: $PRODUCTION_URL/health/ should show \"commit\": \"${GITHUB_SHA::7}\""
+          } >> "$GITHUB_STEP_SUMMARY"
