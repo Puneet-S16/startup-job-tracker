@@ -1,19 +1,31 @@
-{% extends "base.html" %}
+{% comment %}
+  The graded A/B test page (/26fd193). Kyle's bot checks it against a strict spec (course README, "A/B test page").
+  On purpose this file does NOT extend base.html: it has its own tiny layout, so the site's redesign (Prospect, issue #55)
+  can never change what the bot sees. Keep it plain. abtest/tests.py fails if it starts using base.html again.
+{% endcomment %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Funky Lobsters</title>
+  <!-- Pico CSS from a CDN keeps the page looking as it did before; the site's own stylesheet is not loaded here. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+</head>
+<body>
+  <main class="container">
+    <article>
+      <h1>Team funky-lobsters</h1>
+      <p>Team members:</p>
+      <ul>
+        {% for nickname in nicknames %}<li>{{ nickname }}</li>{% endfor %}
+      </ul>
 
-{% block title %}Funky Lobsters{% endblock %}
+      <form method="post" action="{% url 'ab_click' %}">
+        <button id="abtest" type="submit">{{ visitor.variant }}</button>
+      </form>
 
-{% block content %}
-  <article>
-    <h1>Team funky-lobsters</h1>
-    <p>Team members:</p>
-    <ul>
-      {% for nickname in nicknames %}<li>{{ nickname }}</li>{% endfor %}
-    </ul>
-
-    <form method="post" action="{% url 'ab_click' %}">
-      <button id="abtest" type="submit">{{ visitor.variant }}</button>
-    </form>
-
-    {% if clicked %}<p>Thanks for clicking!</p>{% endif %}
-  </article>
-{% endblock %}
+      {% if clicked %}<p>Thanks for clicking!</p>{% endif %}
+    </article>
+  </main>
+</body>
+</html>

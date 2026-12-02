@@ -31,6 +31,15 @@ class ABPageTests(TestCase):
         for nickname in nicknames:
             self.assertContains(response, nickname)
 
+    def test_page_has_its_own_layout_not_the_site_layout(self):
+        # The site redesign (Prospect, #55) changes base.html; the graded A/B page must not change with it (#79).
+        response = self.client.get(PAGE)
+        self.assertTemplateUsed(response, "abtest/page.html")
+        self.assertTemplateNotUsed(response, "base.html")
+        html = response.content.decode()
+        self.assertNotIn("/static/", html)  # no site stylesheet or images
+        self.assertEqual(html.count("<button"), 1)  # no site menu buttons either (e.g. "Log out")
+
     def test_trailing_slash_redirects_without_counting(self):
         response = self.client.get(PAGE + "/")
         self.assertRedirects(response, PAGE, fetch_redirect_response=False)
