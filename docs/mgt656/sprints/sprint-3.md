@@ -58,7 +58,7 @@ After logging in (grader accounts: see the submission notes): **Save** jobs, the
 recommends the fake demo jobs ([#91](https://github.com/funky-lobsters/startup-job-tracker/issues/91)); the 10 fake demo companies still show next to the real ones, including in "Hiring now" on the home page
 ([#90](https://github.com/funky-lobsters/startup-job-tracker/issues/90)); and the Jobs page is slow because it shows all ~300 jobs at once ([#99](https://github.com/funky-lobsters/startup-job-tracker/issues/99)).
 
-Production runs an earlier build. It is promoted from staging on purpose and will be updated in Sprint 4.
+Production was promoted to the same build as staging on Dec 2 (check `commit` on [`/health/`](https://funky-lobsters.onrender.com/health/)), and our own test visits were deleted from its A/B data so it's clean for Kyle's traffic. Any teammate can now promote production with one click: **Actions → Deploy production → Run workflow** in GitHub. It only deploys code whose tests passed and goes green once production runs it ([#106](https://github.com/funky-lobsters/startup-job-tracker/issues/106), PR [#107](https://github.com/funky-lobsters/startup-job-tracker/pull/107)). We built it because Render's free plan allows only one workspace member.
 
 ## Working with agents
 
@@ -82,5 +82,4 @@ Production runs an earlier build. It is promoted from staging on purpose and wil
   ([#96](https://github.com/funky-lobsters/startup-job-tracker/issues/96), [#98](https://github.com/funky-lobsters/startup-job-tracker/issues/98), [#93](https://github.com/funky-lobsters/startup-job-tracker/issues/93)).
 - **Technical challenge:** code style checks and error tracking ([#52](https://github.com/funky-lobsters/startup-job-tracker/issues/52)) and releasing to production by
   merging a PR ([#60](https://github.com/funky-lobsters/startup-job-tracker/issues/60)).
-- **Before the A/B run:** promote the final build to production, delete our own test visits from the A/B data, and
-  keep production unchanged during the announced window.
+- **During the A/B runs:** production is already up to date and its A/B data is clean. Don't open the production A/B page or deploy while Kyle's bot is running; before the final run after Sprint 4, deploy the final build and delete test visits again.

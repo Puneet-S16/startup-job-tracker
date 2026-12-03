@@ -21,7 +21,7 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
   can use without a Render login. That button only deploys from `main`, refuses a commit whose `tests` check didn't pass,
   deploys exactly that commit through Render's deploy hook (kept as a GitHub secret), and waits until production's
   `/health/` reports the new commit. Each start runs migrations and the idempotent seed command.
-- **Files / PRs:** `render.yaml`, `.github/workflows/deploy-production.yml`, README "Deploy"; issue #41, PRs #48 and #50.
+- **Files / PRs:** `render.yaml`, `.github/workflows/deploy-production.yml`, README "Deploy"; issues #41 and #106, PRs #48, #50 and #107.
 - **See it working:** compare the `commit` on staging's and production's `/health/` (item 3): after a merge, staging shows
   the new commit and production keeps the old one until it is promoted.
 
@@ -62,7 +62,7 @@ Items are grouped by the categories in Kyle's requirements. This file grows each
   tests in `jobs/test_import_jobs.py` (saved sample feeds, never the real websites); issue #34.
 - **Runs by itself:** Render runs `manage.py seed` on every start, and seed now also loads `jobs/data/startups.csv` and
   runs the import (issue #67), so staging picks up new and closed jobs on each deploy or wake-up, and production at its
-  next Manual Deploy. An import problem is only a warning and never stops the site from starting.
+  next deploy. An import problem is only a warning and never stops the site from starting.
 - **See it working:** `real_jobs` on https://funky-lobsters-staging.onrender.com/health/ shows how many imported jobs are open.
   Then log in on staging, open **Jobs**, and filter by Strategy or Product: real roles at real
   startups, each with an **Apply** button that opens the company's own posting.
