@@ -275,7 +275,7 @@ create a new key in that service (the old one stays in git history) and update i
 |---|---|---|
 | Address | https://funky-lobsters-staging.onrender.com | https://funky-lobsters.onrender.com |
 | Database | its own Neon project (the older one) | its own, separate Neon project (created 2026-11-16) |
-| Updates | automatically on merge to `main` | only with **Manual Deploy** |
+| Updates | automatically on merge to `main` | only on purpose: **Deploy production** button in GitHub Actions, or **Manual Deploy** in Render |
 | Grader accounts | `admin@example.com`, `member@example.com` | same emails and passwords as staging |
 | `OPENROUTER_API_KEY` | set | set |
 
