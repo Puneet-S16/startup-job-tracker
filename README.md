@@ -252,6 +252,21 @@ Tests use a throwaway SQLite database (no internet needed, no clash between team
 To run them against Postgres instead, set `TEST_DATABASE_URL` in `.env`.
 Tests must never call OpenRouter or other external services: mock them.
 
+### End-to-end browser tests (Playwright + axe)
+
+A real browser clicks through the site like a student would, at phone and laptop size, and axe-core checks
+accessibility (`e2e/e2e_flows.py`, issue #125). GitHub runs them on every pull request as the **e2e** check.
+They are kept out of `python manage.py test` so that stays fast and needs no browser. To run them yourself:
+
+```bash
+pip install -r requirements-e2e.txt && python -m playwright install chromium
+```
+```bash
+python manage.py test e2e --pattern="e2e_*.py"
+```
+
+They use made-up jobs, block every outside website except the page's fonts and CSS, and never open the graded A/B page.
+
 ## Automatic checks on GitHub
 
 Every pull request (and every merge to `main`) runs two checks on GitHub, defined in
