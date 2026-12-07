@@ -1,8 +1,9 @@
 from django.contrib.auth import login
+from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .forms import SignUpForm
+from .forms import LoginForm, SignUpForm
 
 
 def signup(request):
@@ -23,3 +24,10 @@ def signup(request):
     else:
         form = SignUpForm()
     return render(request, "registration/signup.html", {"form": form, "next": next_url})
+
+
+class LoginView(auth_views.LoginView):
+    """Django's standard log in page, using our form that limits wrong-password attempts (issue #120)."""
+
+    form_class = LoginForm
+    redirect_authenticated_user = True

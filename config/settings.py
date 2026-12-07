@@ -55,6 +55,12 @@ if not DEBUG and not TESTING:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # HSTS (issue #120): tells browsers "only ever use https for this site" for the next hour.
+    # Kept short on purpose: if https ever broke, browsers would only refuse plain http for an hour.
+    # Not extended to subdomains and not on the browsers' preload list (both are hard to undo).
+    SECURE_HSTS_SECONDS = 3600
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
 
 
 # --- Applications ---------------------------------------------------------------
@@ -151,6 +157,16 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LOGIN_URL = "login"
+
+# Wrong-password limit (issue #120, accounts/login_limit.py): after LOGIN_FAILURE_LIMIT failed log ins for one email,
+# or LOGIN_FAILURE_IP_LIMIT from one internet address, within the window, the log in page refuses further attempts
+# until the window has passed. The per-address limit is high because many people share one address (Yale Wi-Fi).
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_FAILURE_IP_LIMIT = 50
+LOGIN_FAILURE_WINDOW_MINUTES = 15
+# On Render the app sits behind Render's proxy, so the visitor's real address is in the X-Forwarded-For header
+# (REMOTE_ADDR is the proxy's address, shared by everyone). Trusted only on Render; off locally and in tests.
+LOGIN_TRUST_X_FORWARDED_FOR = env_bool("LOGIN_TRUST_X_FORWARDED_FOR", default=bool(RENDER_EXTERNAL_HOSTNAME))
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
 

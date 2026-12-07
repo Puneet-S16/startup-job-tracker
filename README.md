@@ -171,6 +171,28 @@ Creates or updates `admin@example.com` and `member@example.com` with the passwor
 `GRADER_ADMIN_PASSWORD` / `GRADER_MEMBER_PASSWORD` (from `.env` locally, Render settings on staging and production).
 Safe to run any number of times. Render runs it automatically on every start.
 
+## Locked out of logging in (wrong-password limit)
+
+To slow down password guessing, after **5 wrong passwords for one email within 15 minutes**, the log in page says
+*"Too many failed log-in attempts..."* and refuses further tries for that email, **even with the right password**, for
+up to 15 minutes. A separate, much higher limit of **50 wrong passwords from one internet connection** (any emails) in
+15 minutes pauses that connection; it's high so a shared network like Yale Wi-Fi isn't locked by a few people's typos.
+Logging in successfully clears that email's count (not the connection's). The `/admin/` log in page has the same limits.
+
+If a teammate (or a grader account) locks themselves out, any one of these unlocks it:
+
+- **Wait 15 minutes**, then log in with the right password. Easiest, works everywhere.
+  **If the locked account is `admin@example.com` itself, this is the only way on staging and production**
+  (the admin page below needs that account, and Render's free plan has no command line).
+- **On staging or production, from the Django admin** (for any other account): log in at `/admin/` as
+  `admin@example.com` → **Failed logins** (under "Accounts") → type the locked email in the search box → **Search** →
+  tick the box at the top of the list to select all rows → **Action: Delete selected failed logins** → **Go** → **Yes, I'm sure**.
+  If a whole connection is paused (50 failures), search for its internet address (the **Ip** column) instead of an email.
+- **On your own laptop** (local database): `python manage.py unlock_login their@email.com`, or `--all` for everyone.
+
+The count lives in the database table `FailedLogin`, so it's shared by every web server process.
+The limits are `LOGIN_FAILURE_LIMIT`, `LOGIN_FAILURE_IP_LIMIT` and `LOGIN_FAILURE_WINDOW_MINUTES` in `config/settings.py`.
+
 ## Importing companies
 
 ```bash
