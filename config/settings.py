@@ -158,9 +158,11 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LOGIN_URL = "login"
 
-# Wrong-password limit (issue #120, accounts/login_limit.py): after this many failed log ins for one email, or from
-# one internet address, within the window, the log in page refuses further attempts until the window has passed.
+# Wrong-password limit (issue #120, accounts/login_limit.py): after LOGIN_FAILURE_LIMIT failed log ins for one email,
+# or LOGIN_FAILURE_IP_LIMIT from one internet address, within the window, the log in page refuses further attempts
+# until the window has passed. The per-address limit is high because many people share one address (Yale Wi-Fi).
 LOGIN_FAILURE_LIMIT = 5
+LOGIN_FAILURE_IP_LIMIT = 50
 LOGIN_FAILURE_WINDOW_MINUTES = 15
 # On Render the app sits behind Render's proxy, so the visitor's real address is in the X-Forwarded-For header
 # (REMOTE_ADDR is the proxy's address, shared by everyone). Trusted only on Render; off locally and in tests.

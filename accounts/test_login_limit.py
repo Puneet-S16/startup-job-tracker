@@ -76,12 +76,37 @@ class LoginLimitTests(TestCase):
         response = self.login(PASSWORD, email="other@example.com", REMOTE_ADDR="10.0.0.2")
         self.assertLoggedIn(response)
 
-    def test_lockout_by_ip_across_many_emails(self):
+    def test_success_on_another_account_does_not_reset_the_victims_count(self):
+        # Regression (review of #120): an attacker guesses the victim's password 4 times, logs into their OWN account
+        # from the same connection, then keeps guessing. The victim's count must survive that.
+        User.objects.create_user(email="attacker@example.com", password=PASSWORD)
+        self.fail(4, REMOTE_ADDR="10.0.0.5")
+        self.assertLoggedIn(self.login(PASSWORD, email="attacker@example.com", REMOTE_ADDR="10.0.0.5"))
+        self.client.post(reverse("logout"))
+        self.fail(1, REMOTE_ADDR="10.0.0.5")  # 5th wrong guess in total
+        self.assertContains(self.login("another-guess", REMOTE_ADDR="10.0.0.5"), LOCKED_TEXT)
+        self.assertContains(self.login(PASSWORD, REMOTE_ADDR="10.0.0.5"), LOCKED_TEXT)
+
+    def test_typos_from_several_people_on_one_network_do_not_lock_others_out(self):
+        # Five people on the same Yale Wi-Fi each mistype once: a sixth person still logs in fine.
         for n in range(5):
-            self.login("wrong-password", email=f"guess{n}@example.com", REMOTE_ADDR="10.0.0.9")
+            self.login("wrong-password", email=f"classmate{n}@example.com", REMOTE_ADDR="10.0.0.9")
+        self.assertLoggedIn(self.login(PASSWORD, REMOTE_ADDR="10.0.0.9"))
+
+    def test_lockout_by_ip_after_50_failures_across_many_emails(self):
+        self.assertEqual(settings.LOGIN_FAILURE_IP_LIMIT, 50)
+        # Add the failures straight to the table (50 real log in attempts would make the test slow).
+        FailedLogin.objects.bulk_create(FailedLogin(email=f"guess{n}@example.com", ip="10.0.0.9") for n in range(49))
+        self.assertLoggedIn(self.login(PASSWORD, REMOTE_ADDR="10.0.0.9"))  # 49: still allowed
+        self.client.post(reverse("logout"))
+        FailedLogin.objects.create(email="guess49@example.com", ip="10.0.0.9")
         self.assertContains(self.login(PASSWORD, REMOTE_ADDR="10.0.0.9"), LOCKED_TEXT)
         # Someone on another network is not affected.
         self.assertLoggedIn(self.login(PASSWORD, REMOTE_ADDR="10.0.0.10"))
+
+    def test_counter_uses_the_accounts_stored_email(self):
+        self.login("wrong-password", email="  MEMBER@Example.COM ")
+        self.assertEqual(list(FailedLogin.objects.values_list("email", flat=True)), ["member@example.com"])
 
     def test_refused_attempts_do_not_extend_the_lockout(self):
         self.fail(5)
@@ -113,6 +138,15 @@ class LoginLimitTests(TestCase):
             self.client.post(url, {"username": "boss@example.com", "password": "wrong-password"})
         response = self.client.post(url, {"username": "boss@example.com", "password": PASSWORD})
         self.assertContains(response, LOCKED_TEXT)
+
+    def test_admin_refusing_a_non_staff_user_is_not_counted_as_a_guess(self):
+        # member@example.com typing the RIGHT password at /admin/ is refused (not staff), but that isn't a wrong guess.
+        url = reverse("admin:login")
+        for _ in range(6):
+            response = self.client.post(url, {"username": "member@example.com", "password": PASSWORD})
+            self.assertNotContains(response, LOCKED_TEXT)
+        self.assertFalse(FailedLogin.objects.exists())
+        self.assertLoggedIn(self.login(PASSWORD))
 
 
 class GraderAccountsStillLogInTests(TestCase):

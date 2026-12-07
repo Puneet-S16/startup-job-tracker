@@ -25,18 +25,20 @@ class LoginLimitMixin:
     """
 
     def clean(self):
-        email = login_limit.normalise_email(self.cleaned_data.get("username"))
+        email = login_limit.counter_key(self.cleaned_data.get("username"))
         ip = login_limit.client_ip(self.request)
         if login_limit.is_locked(email, ip):
             raise forms.ValidationError(login_limit.LOCKED_MESSAGE, code="too_many_attempts")
         try:
             cleaned_data = super().clean()
         except forms.ValidationError:
-            if email:  # wrong password (or a blocked account); an empty form isn't counted
+            # Count it only when the email/password pair itself was wrong (no user found). A right password that is
+            # then refused for another reason (e.g. a non-staff account at /admin/) isn't a guess. An empty form isn't counted.
+            if email and self.get_user() is None:
                 login_limit.record_failure(email, ip)
             raise
         if self.get_user() is not None:
-            login_limit.reset(email, ip)
+            login_limit.reset(email)
         return cleaned_data
 
 

@@ -1,8 +1,9 @@
 """Slow down password guessing at the log in page (issue #120).
 
-Plain-language summary: after 5 wrong passwords for one email (or from one internet address) within 15 minutes,
+Plain-language summary: after 5 wrong passwords for one email (or 50 from one internet address) within 15 minutes,
 the log in page refuses further attempts, even with the right password, until those 15 minutes have passed.
-A successful log in clears the count. Each wrong attempt is a row in the FailedLogin table, so all web server
+A successful log in clears that email's count. The per-address limit is much higher than the per-email one because
+many people can share one address (Yale Wi-Fi, a classroom of graders), and the address can be faked (see client_ip). Each wrong attempt is a row in the FailedLogin table, so all web server
 processes share the same count. Refused attempts are not recorded, so the wait never gets longer than 15 minutes.
 
 To unlock someone early: `python manage.py unlock_login their@email.com`, or delete their rows in the Django
@@ -13,13 +14,13 @@ import ipaddress
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Q
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from .models import FailedLogin
 
 LOCKED_MESSAGE = (
-    "Too many failed log-in attempts. For your security, log in is paused for this account or network. "
+    "Too many failed log-in attempts. For your security, log in is paused for this account or connection. "
     "Please wait 15 minutes and try again."
 )
 
@@ -57,12 +58,26 @@ def client_ip(request):
     return None
 
 
+def counter_key(typed_email):
+    """The email the failure count is kept under.
+
+    If the typed email belongs to an account (found with the same case-insensitive lookup the log in uses), use that
+    account's stored email, so case or lookalike variants of one account can't get a separate, fresh count.
+    Otherwise use the typed email, lower-cased.
+    """
+    email = normalise_email(typed_email)
+    if not email:
+        return ""
+    user = get_user_model().objects.filter(email__iexact=email).first()
+    return user.email if user else email
+
+
 def is_locked(email, ip):
+    """Locked if this email has 5 recent failures, or this address has 50 (see settings)."""
     recent = FailedLogin.objects.filter(created_at__gte=window_start())
-    limit = settings.LOGIN_FAILURE_LIMIT
-    if email and recent.filter(email=email).count() >= limit:
+    if email and recent.filter(email=email).count() >= settings.LOGIN_FAILURE_LIMIT:
         return True
-    return bool(ip) and recent.filter(ip=ip).count() >= limit
+    return bool(ip) and recent.filter(ip=ip).count() >= settings.LOGIN_FAILURE_IP_LIMIT
 
 
 def record_failure(email, ip):
@@ -70,20 +85,18 @@ def record_failure(email, ip):
     FailedLogin.objects.create(email=email, ip=ip)
 
 
-def reset(email, ip):
-    """After a successful log in: clear the count for this email and for this address.
+def reset(email):
+    """After a successful log in: clear the count for THIS email only.
 
-    Clearing the address too means a shared network (e.g. Yale Wi-Fi in class) isn't left locked because of
-    other people's typos once someone logs in fine. The per-email count can only be cleared by knowing the password.
+    The address's count is deliberately left alone: otherwise someone could guess another person's password a few
+    times, log into their own account from the same connection to wipe the count, and repeat forever. Clearing only
+    the email that just logged in means another account's count can't be reset without that account's password.
     """
-    query = Q(email=email) if email else Q()
-    if ip:
-        query |= Q(ip=ip)
-    if query:
-        FailedLogin.objects.filter(query).delete()
+    if email:
+        FailedLogin.objects.filter(email=email).delete()
 
 
 def unlock(email=None):
     """Remove the failed attempts for one email (or for everyone when email is None). Returns how many were removed."""
-    rows = FailedLogin.objects.all() if email is None else FailedLogin.objects.filter(email=normalise_email(email))
+    rows = FailedLogin.objects.all() if email is None else FailedLogin.objects.filter(email=counter_key(email))
     return rows.delete()[0]
