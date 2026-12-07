@@ -83,8 +83,13 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
         page.route("**/*", only_local)
         page.on("pageerror", lambda error: self.problems.append(f"JavaScript error on {page.url}: {error}"))
+        # Blocked outside requests log "Failed to load resource", so those console lines are ignored; real errors from
+        # our own server (a missing CSS file, a 500 on a background request) are caught by status code instead.
         page.on("console", lambda msg: msg.type == "error" and "Failed to load resource" not in msg.text
                 and self.problems.append(f"Console error on {page.url}: {msg.text}"))
+        page.on("response", lambda r: urlsplit(r.url).netloc == server and r.status >= 400
+                and r.request.resource_type != "document"
+                and self.problems.append(f"HTTP {r.status} for {r.url} (on {page.url})"))
         return page
 
     def go(self, page, path):
@@ -208,11 +213,15 @@ class StudentJourneyTests(BrowserTestCase):
             with self.subTest(size=size, step="tracker: move a card"):
                 self.go(page, "/tracker/")
                 self.assertIn(title, page.inner_text("main"))
-                page.select_option("select[name=status]", label="Applied")
                 move = page.locator("button:has-text('Move')")
-                if move.first.is_visible():
-                    move.first.click()
-                page.wait_for_load_state("load")
+                if move.first.is_visible():  # without JavaScript: pick, then press Move (a normal form post)
+                    page.select_option("select[name=status]", label="Applied")
+                    with page.expect_navigation():
+                        move.first.click()
+                else:  # with JavaScript: picking saves at once in the background; wait for that save to finish
+                    with page.expect_response(lambda r: r.request.method == "POST" and "/status/" in r.url) as saved:
+                        page.select_option("select[name=status]", label="Applied")
+                    self.assertEqual(saved.value.status, 200)
                 self.go(page, "/tracker/")
                 self.assertEqual(page.locator("select[name=status]").first.input_value(), "applied")
                 self.check_page(page, f"{size} tracker")
@@ -233,7 +242,7 @@ class StudentJourneyTests(BrowserTestCase):
 
             with self.subTest(size=size, step="For you fails politely without the AI"):
                 self.go(page, "/recommendations/")
-                page.wait_for_timeout(1500)
+                page.get_by_text("Sorry, we couldn't get recommendations right now").first.wait_for()
                 self.assertNotRegex(page.inner_text("main"), r"Traceback|Server Error")
                 self.check_page(page, f"{size} For you")
 

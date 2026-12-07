@@ -269,14 +269,16 @@ They use made-up jobs, block every outside website except the page's fonts and C
 
 ## Automatic checks on GitHub
 
-Every pull request (and every merge to `main`) runs two checks on GitHub, defined in
+Every pull request (and every merge to `main`) runs three checks on GitHub, defined in
 `.github/workflows/checks.yml`:
 
 - **tests**: runs `python manage.py test`.
+- **e2e**: a real browser clicks through the site at phone and laptop size and checks accessibility
+  (see "End-to-end browser tests" above; about 1 minute).
 - **secrets**: runs [Gitleaks](https://github.com/gitleaks/gitleaks), which looks for API keys or passwords
   committed by mistake. Fake example values in `.env.example` and test files are ignored (see `.gitleaks.toml`).
 
-A green check on the pull request means both passed. A red X means one failed: click **Details** next to it to
+A green check on the pull request means all of them passed. A red X means one failed: click **Details** next to it to
 see why, then ask Claude Code to fix it on the same branch. If Gitleaks finds a **real** key, don't just delete it:
 create a new key in that service (the old one stays in git history) and update it in Render.
 
