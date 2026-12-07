@@ -2,7 +2,7 @@ import logging
 import os
 
 from django.db import connection
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -23,8 +23,11 @@ def home(request):
 
     Public since #71: logged-out visitors see the jobs too; Save leads them to sign up."""
     open_jobs = Job.objects.open()
-    # Job's default ordering is newest first; select_related loads each company in the same query.
-    newest_jobs = open_jobs.select_related("company")[:HOME_JOB_COUNT]
+    # At most one card per company (issue #97): keep only each company's newest open job, then take the newest 6.
+    # Job's default ordering is newest first. The subquery runs inside the same database query (no query per
+    # company), and select_related loads each company in that query too. Works on SQLite and Postgres.
+    company_newest_job = open_jobs.filter(company=OuterRef("company")).order_by(*Job._meta.ordering).values("pk")[:1]
+    newest_jobs = open_jobs.filter(pk=Subquery(company_newest_job)).select_related("company")[:HOME_JOB_COUNT]
     hiring = (
         Company.objects.annotate(open_count=Count("jobs", filter=Q(jobs__is_open=True)))
         .filter(open_count__gt=0)

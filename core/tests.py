@@ -122,15 +122,64 @@ class HomeNewestJobsTests(TestCase):
             for i in range(1, count + 1)
         ]
 
-    def test_shows_the_6_newest_jobs_newest_first(self):
-        self.make_jobs(8)
+    def make_company_jobs(self, count):
+        """One open job at each of <count> new companies. Company 1's job is the oldest, company <count>'s the newest."""
+        return [
+            Job.objects.create(
+                company=Company.objects.create(name=f"Company {i}"),
+                title=f"Job at {i}",
+                location="New York",
+                posted_date=date(2026, 11, 1) + timedelta(days=i),
+                apply_url=f"https://company-{i}.example.com/careers/1",
+            )
+            for i in range(1, count + 1)
+        ]
+
+    def test_shows_the_newest_job_of_the_6_companies_that_posted_most_recently(self):
+        # Issue #97: 7 companies, so the one that posted longest ago drops off.
+        self.make_company_jobs(7)
         for logged_in in [False, True]:
             if logged_in:
                 self.client.force_login(self.user)
             response = self.client.get(reverse("home"))
             shown = list(response.context["newest_jobs"])
-            self.assertEqual([job.title for job in shown], ["Role 8", "Role 7", "Role 6", "Role 5", "Role 4", "Role 3"])
-            self.assertNotContains(response, ">Role 2<")
+            self.assertEqual([job.title for job in shown],
+                             ["Job at 7", "Job at 6", "Job at 5", "Job at 4", "Job at 3", "Job at 2"])
+            self.assertEqual(response.content.decode().count('class="job-card job"'), 6)
+            self.assertNotContains(response, ">Job at 1<")
+
+    def test_at_most_one_job_per_company(self):
+        # Issue #97: two jobs from the same company make one card, the company's newest job.
+        self.make_jobs(2)
+        response = self.client.get(reverse("home"))
+        self.assertEqual([job.title for job in response.context["newest_jobs"]], ["Role 2"])
+        self.assertEqual(response.content.decode().count('class="job-card job"'), 1)
+        self.assertNotContains(response, ">Role 1<")
+
+    def test_fewer_than_6_companies_means_fewer_cards_without_repeats(self):
+        self.make_jobs(8)  # Lanternfish Labs: 8 jobs, newest is Role 8
+        other = Company.objects.create(name="Other Co")
+        self.make_jobs(3, company=other)  # Other Co: 3 jobs, newest is Role 3
+        response = self.client.get(reverse("home"))
+        shown = list(response.context["newest_jobs"])
+        self.assertEqual([(job.company.name, job.title) for job in shown],
+                         [("Lanternfish Labs", "Role 8"), ("Other Co", "Role 3")])
+        self.assertEqual(response.content.decode().count('class="job-card job"'), 2)
+        # "See all" still counts every open job, not just the cards shown.
+        self.assertContains(response, f'href="{reverse("jobs:list")}">See all 11 jobs</a>')
+
+    def test_a_closed_newer_job_does_not_hide_the_company(self):
+        older, newer = self.make_jobs(2)
+        newer.is_open = False
+        newer.save()
+        shown = list(self.client.get(reverse("home")).context["newest_jobs"])
+        self.assertEqual(shown, [older])
+
+    def test_jobs_page_still_lists_every_job_from_the_same_company(self):
+        self.make_jobs(3)
+        html = self.client.get(reverse("jobs:list")).content.decode()
+        for title in ["Role 1", "Role 2", "Role 3"]:
+            self.assertIn(title, html)
 
     def test_each_card_shows_title_company_place_date_and_links_to_the_job(self):
         job = self.make_jobs(1)[0]
@@ -207,6 +256,7 @@ class HomeNewestJobsTests(TestCase):
         with self.assertNumQueries(6):
             self.client.get(reverse("home"))
         self.make_jobs(20, company=Company.objects.create(name="More Co"))
+        self.make_company_jobs(10)  # many companies: still no query per company (issue #97)
         with self.assertNumQueries(6):
             self.client.get(reverse("home"))
 
