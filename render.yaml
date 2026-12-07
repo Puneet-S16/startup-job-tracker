@@ -33,7 +33,7 @@ services:
         value: openai/gpt-4o-mini
       - key: WEB_CONCURRENCY
         value: "2"            # number of gunicorn workers; fits the free plan's memory
-      # Email for "Forgot password?" (#118). Without EMAIL_HOST the email is only printed to the log.
+      # Email for "Forgot password?" (#118). Without EMAIL_HOST no reset email is sent (warning in the log).
       # Set these in the Render dashboard (see README, "Email (password reset)"). Free plan: use port 2587 (Resend).
       - key: EMAIL_HOST
         sync: false

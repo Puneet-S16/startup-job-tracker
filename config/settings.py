@@ -203,8 +203,10 @@ LOGGING = {
 
 # --- Email (password reset, issue #118) --------------------------------------------
 # Any SMTP provider works (Resend, Postmark, Brevo...); everything comes from environment variables.
-# Without EMAIL_HOST, emails are printed to the server log instead of sent (local development, staging
-# without keys), so nothing crashes. Tests always use Django's in-memory test outbox, never a real server.
+# Without EMAIL_HOST: locally (DEBUG) the email is printed in the terminal so you can click the link; on
+# Render (no DEBUG) it is dropped, never written to the logs (a reset link there would let anyone with log
+# access take over the account), and a warning is printed at startup. Tests always use Django's in-memory
+# test outbox, never a real server.
 # Render's free plan blocks the usual SMTP ports 25, 465 and 587: use the provider's alternative port
 # (Resend: 2587, Brevo and Postmark: 2525). See README, "Email (password reset)".
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
@@ -215,8 +217,12 @@ if EMAIL_HOST:
     EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
     EMAIL_TIMEOUT = 10  # seconds; a blocked or slow mail server can't freeze the page
-else:
+elif DEBUG or TESTING:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+    # Logging isn't set up yet while settings load, so print straight to the server log (stderr).
+    print("WARNING: EMAIL_HOST not set: password reset emails are NOT being sent (see README).", file=sys.stderr)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "Prospect <no-reply@example.com>"
 
 

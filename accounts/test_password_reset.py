@@ -99,21 +99,51 @@ class PasswordResetTests(TestCase):
 
 
 class EmailSettingsTests(TestCase):
-    """Without EMAIL_HOST, emails are printed to the server log instead of sent, so nothing crashes."""
+    """Email settings come from environment variables. Settings are read when the site starts, so each test
+    re-runs config/settings.py with pretend environment variables (and a pretend command line), then puts it back."""
 
-    def test_email_settings_come_from_environment_variables(self):
+    def load_settings(self, env, command="runserver"):
+        import contextlib
         import importlib
+        import io
         import os
+        import sys
         from unittest import mock
 
         import config.settings as settings_module
 
+        # Fake values only. DEBUG and EMAIL_HOST are always given, so a developer's own .env can't change the result.
+        base = {"DEBUG": "false", "EMAIL_HOST": "", "SECRET_KEY": "fake-secret", "DATABASE_URL": "sqlite:///unused.sqlite3"}
+        stderr = io.StringIO()
         try:
-            with mock.patch.dict(os.environ, {"EMAIL_HOST": ""}):
-                importlib.reload(settings_module)
-                self.assertEqual(settings_module.EMAIL_BACKEND, "django.core.mail.backends.console.EmailBackend")
+            with mock.patch.dict(os.environ, {**base, **env}), mock.patch.object(sys, "argv", ["manage.py", command]):
+                with contextlib.redirect_stderr(stderr):
+                    importlib.reload(settings_module)
+                values = {name: getattr(settings_module, name) for name in dir(settings_module) if name.isupper()}
+        finally:
+            importlib.reload(settings_module)  # back to the real test settings
+        return values, stderr.getvalue()
 
-            smtp_env = {
+    def test_no_email_host_on_render_drops_emails_and_warns(self):
+        # Production today: DEBUG off, no EMAIL_HOST. The reset link must NOT end up in the logs.
+        values, stderr = self.load_settings({})
+        self.assertEqual(values["EMAIL_BACKEND"], "django.core.mail.backends.dummy.EmailBackend")
+        self.assertIn("EMAIL_HOST not set: password reset emails are NOT being sent", stderr)
+
+    def test_no_email_host_locally_prints_emails_in_the_terminal(self):
+        values, stderr = self.load_settings({"DEBUG": "true"})
+        self.assertEqual(values["EMAIL_BACKEND"], "django.core.mail.backends.console.EmailBackend")
+        self.assertEqual(stderr, "")
+
+    def test_no_email_host_in_tests_stays_quiet(self):
+        # (Django's test runner then swaps in its in-memory outbox.)
+        values, stderr = self.load_settings({}, command="test")
+        self.assertEqual(values["EMAIL_BACKEND"], "django.core.mail.backends.console.EmailBackend")
+        self.assertEqual(stderr, "")
+
+    def test_email_host_set_uses_smtp_with_the_environment_values(self):
+        values, stderr = self.load_settings(
+            {
                 "EMAIL_HOST": "smtp.example.com",
                 "EMAIL_PORT": "2587",
                 "EMAIL_HOST_USER": "fake-user",
@@ -121,14 +151,12 @@ class EmailSettingsTests(TestCase):
                 "EMAIL_USE_TLS": "true",
                 "DEFAULT_FROM_EMAIL": "Prospect <hello@example.org>",
             }
-            with mock.patch.dict(os.environ, smtp_env):
-                importlib.reload(settings_module)
-                self.assertEqual(settings_module.EMAIL_BACKEND, "django.core.mail.backends.smtp.EmailBackend")
-                self.assertEqual(settings_module.EMAIL_HOST, "smtp.example.com")
-                self.assertEqual(settings_module.EMAIL_PORT, 2587)
-                self.assertEqual(settings_module.EMAIL_HOST_USER, "fake-user")
-                self.assertEqual(settings_module.EMAIL_HOST_PASSWORD, "fake-password")
-                self.assertTrue(settings_module.EMAIL_USE_TLS)
-                self.assertEqual(settings_module.DEFAULT_FROM_EMAIL, "Prospect <hello@example.org>")
-        finally:
-            importlib.reload(settings_module)
+        )
+        self.assertEqual(values["EMAIL_BACKEND"], "django.core.mail.backends.smtp.EmailBackend")
+        self.assertEqual(values["EMAIL_HOST"], "smtp.example.com")
+        self.assertEqual(values["EMAIL_PORT"], 2587)
+        self.assertEqual(values["EMAIL_HOST_USER"], "fake-user")
+        self.assertEqual(values["EMAIL_HOST_PASSWORD"], "fake-password")
+        self.assertTrue(values["EMAIL_USE_TLS"])
+        self.assertEqual(values["DEFAULT_FROM_EMAIL"], "Prospect <hello@example.org>")
+        self.assertEqual(stderr, "")

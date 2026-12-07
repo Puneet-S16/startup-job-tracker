@@ -292,8 +292,11 @@ Render's own hostname is allowed automatically.
 
 "Forgot password?" on the log in page emails a one-time link (Django's built-in password reset). The site sends email
 through **SMTP** (the standard way to hand an email to an email service) using six environment variables, so any
-provider works (Resend, Postmark, Brevo...). **Until `EMAIL_HOST` is set, nothing is sent:** the email is only
-printed in the server log (Render → the site → **Logs**), and the page still says "Check your email".
+provider works (Resend, Postmark, Brevo...). **Until `EMAIL_HOST` is set on Render, no reset email is sent at all:**
+the page still says "Check your email", but the student gets nothing, and Render → the site → **Logs** shows
+`EMAIL_HOST not set: password reset emails are NOT being sent` each time the site starts. (The email is deliberately
+not written to the logs: the link in it would let anyone who can read the logs take over the account.)
+On your own computer (`DEBUG=true`) without `EMAIL_HOST`, the email is printed in the terminal running `runserver`.
 
 Two things to know first:
 - **Render's free plan blocks the usual email ports (25, 465, 587).** Use the provider's alternative port:
