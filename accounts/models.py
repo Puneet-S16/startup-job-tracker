@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
@@ -44,3 +45,22 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class FailedLogin(models.Model):
+    """One wrong-password attempt at the log in page (issue #120).
+
+    Stored in the database (not Django's cache) so every web server process on Render sees the same count.
+    accounts/login_limit.py counts the rows from the last 15 minutes; old rows are tidied up automatically.
+    """
+
+    email = models.CharField(max_length=254, blank=True, db_index=True)  # lower-cased, as typed (may not exist)
+    ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "failed login"
+
+    def __str__(self):
+        return f"{self.email or '(no email)'} from {self.ip or 'unknown address'} at {self.created_at:%Y-%m-%d %H:%M}"

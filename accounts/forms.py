@@ -1,6 +1,8 @@
 from django import forms
-from django.contrib.auth.forms import BaseUserCreationForm
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
+from . import login_limit
 from .models import User
 
 
@@ -14,3 +16,33 @@ class SignUpForm(BaseUserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+
+class LoginLimitMixin:
+    """Refuse log in after too many wrong passwords (issue #120). See accounts/login_limit.py.
+
+    The lock is checked BEFORE the password, so once locked even the right password is refused until the wait is over.
+    """
+
+    def clean(self):
+        email = login_limit.normalise_email(self.cleaned_data.get("username"))
+        ip = login_limit.client_ip(self.request)
+        if login_limit.is_locked(email, ip):
+            raise forms.ValidationError(login_limit.LOCKED_MESSAGE, code="too_many_attempts")
+        try:
+            cleaned_data = super().clean()
+        except forms.ValidationError:
+            if email:  # wrong password (or a blocked account); an empty form isn't counted
+                login_limit.record_failure(email, ip)
+            raise
+        if self.get_user() is not None:
+            login_limit.reset(email, ip)
+        return cleaned_data
+
+
+class LoginForm(LoginLimitMixin, AuthenticationForm):
+    """The /login/ form: Django's standard one plus the wrong-password limit."""
+
+
+class AdminLoginForm(LoginLimitMixin, AdminAuthenticationForm):
+    """The /admin/ log in form, with the same limit (so the admin page isn't a way around it)."""
