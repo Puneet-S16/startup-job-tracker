@@ -8,6 +8,7 @@ from tracker.models import SavedJob
 
 from . import glance as at_a_glance
 from .matching import GOOD_MATCH, match, rank
+from .locations import place_options, places_in, resolve_place
 from .models import Company, Job
 
 
@@ -45,12 +46,16 @@ def job_list(request):
     - ?q=<words>: every word must appear in the job title, the company name or the location (any case).
     - ?role=…&role=…: role types; several can be picked, a job matches any of them. Same for ?stage=… (company stage).
     - ?industry=…&industry=…: the company's industry; several can be picked. Only industries with open jobs show.
-    - ?location=<location>: one location from the dropdown.
+    - ?location=<place>: one place from the dropdown, e.g. new-york or remote (#117). A place matches every spelling
+      of it ("New York, NY", "New York City (Remote)", multi-city lists...); see jobs/locations.py.
     Search and filters combine (a job must match all of them) and live in the address, so a link can be shared.
     Public: logged-out visitors can browse too (#71).
     """
     jobs = Job.objects.open().select_related("company")  # open jobs only; one query for jobs and their companies
-    locations = list(Job.objects.open().order_by("location").values_list("location", flat=True).distinct())
+    location_counts = {
+        row["location"]: row["n"] for row in Job.objects.open().values("location").annotate(n=Count("id")).order_by()
+    }
+    locations = place_options(location_counts)
 
     q = " ".join(request.GET.get("q", "").split())[:100]
     roles = picked(request, "role", Job.RoleType.values)
@@ -58,9 +63,7 @@ def job_list(request):
     industries_with_jobs = set(Job.objects.open().exclude(company__industry="").values_list("company__industry", flat=True))
     industry_choices = [(value, label) for value, label in Company.Industry.choices if value in industries_with_jobs]
     industries = picked(request, "industry", [value for value, _ in industry_choices])
-    location = request.GET.get("location", "")
-    if location not in locations:
-        location = ""
+    location = resolve_place(request.GET.get("location", ""), {key for key, _, _ in locations})
 
     for word in q.split()[:SEARCH_MAX_WORDS]:
         jobs = jobs.filter(
@@ -72,14 +75,14 @@ def job_list(request):
         jobs = jobs.filter(company__stage__in=stages)
     if industries:
         jobs = jobs.filter(company__industry__in=industries)
-    if location:
-        jobs = jobs.filter(location=location)
 
     # AI-personalised board: with a search profile, "For you" (best matches first, with the reasons) is the default
     # view; ?view=all shows every job newest first. Ranking is plain code over the open jobs: no AI call here.
     profile = search_profile(request.user)
     view = "all" if profile is None or request.GET.get("view") == "all" else "for-you"
     jobs = list(jobs)
+    if location:
+        jobs = [job for job in jobs if location in places_in(job.location)]
     if view == "for-you":
         rows = [(job, reasons) for job, _, reasons in rank(jobs, profile)]
     else:

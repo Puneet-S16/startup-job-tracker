@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .models import Company, Job
@@ -126,8 +126,9 @@ class JobFilterTests(TestCase):
                              ("series_b_plus", "Series B+")]:
             self.assertContains(response, f'<input type="checkbox" name="stage" value="{value}">{label}</label>')
         self.assertContains(response, '<select name="location">')
-        for option in ["New York, NY", "Boston, MA"]:
-            self.assertContains(response, f">{option}</option>")
+        # Places, not raw job-board text (#117): "New York, NY" is listed as "New York", with its job count.
+        self.assertContains(response, '<option value="new-york">New York (1)</option>', html=True)
+        self.assertContains(response, '<option value="boston">Boston (2)</option>', html=True)
 
     def test_no_filters_shows_every_job_and_no_clear_link(self):
         response = self.client.get("/jobs/")
@@ -156,7 +157,8 @@ class JobFilterTests(TestCase):
         self.assertContains(response, 'name="role" value="product" checked>')
         self.assertContains(response, 'name="role" value="operations">')
         self.assertContains(response, 'name="stage" value="seed" checked>')
-        self.assertContains(response, '<option value="Boston, MA" selected>Boston, MA</option>', html=True)
+        # An old link with the raw text still works and selects the matching place (#117).
+        self.assertContains(response, '<option value="boston" selected>Boston (2)</option>', html=True)
         self.assertContains(response, '<form method="get" action="/jobs/" id="job-filters"')
 
     def test_clear_filters_link_goes_back_to_the_full_list(self):
@@ -789,3 +791,65 @@ class CompanyPagesDesignTests(TestCase):
         tablet = css.index(".job-row-compact { grid-template-columns: 64px")
         phone = css.index(".job-row-compact { grid-template-columns: 56px")
         self.assertLess(tablet, phone)
+
+
+class LocationPlaceFilterTests(TestCase):
+    """Issue #117: the Location filter groups every spelling of a city into one place."""
+
+    def setUp(self):
+        for title, location in [
+            ("NY plain", "New York"),
+            ("NY state", "New York, NY"),
+            ("NY city", "New York City, NY"),
+            ("NY HQ remote", "New York, NY (HQ) (Remote)"),
+            ("Multi city", "San Francisco, CA, New York, NY, Portland, OR, or Remote within United States"),
+            ("SF only", "San Francisco, CA"),
+            ("Remote US", "Remote (US)"),
+            ("Hyderabad job", "Hyderabad"),
+            ("Europe remote", "Europe (Remote)"),
+        ]:
+            make_job(title, company=f"Co {title}", location=location)
+
+    def titles(self, query):
+        return sorted(job.title for job, _ in self.client.get("/jobs/" + query).context["rows"])
+
+    def test_new_york_finds_every_spelling(self):
+        self.assertEqual(self.titles("?location=new-york"),
+                         ["Multi city", "NY HQ remote", "NY city", "NY plain", "NY state"])
+
+    def test_a_job_in_several_cities_shows_under_each(self):
+        self.assertIn("Multi city", self.titles("?location=san-francisco"))
+        self.assertIn("Multi city", self.titles("?location=portland"))
+
+    def test_remote_includes_anything_marked_remote(self):
+        self.assertEqual(self.titles("?location=remote"), ["Europe remote", "Multi city", "NY HQ remote", "Remote US"])
+
+    def test_unknown_cities_still_get_a_place(self):
+        self.assertEqual(self.titles("?location=hyderabad"), ["Hyderabad job"])
+        self.assertEqual(self.titles("?location=europe"), ["Europe remote"])
+
+    def test_dropdown_is_short_with_counts_and_remote_last(self):
+        options = self.client.get("/jobs/").context["locations"]
+        labels = [label for _, label, _ in options]
+        self.assertEqual(labels[0], "New York")
+        self.assertEqual(labels[-1], "Remote")
+        self.assertEqual(dict((label, n) for _, label, n in options)["New York"], 5)
+        self.assertEqual(len(labels), len(set(labels)))
+
+    def test_old_raw_text_links_and_junk_still_work(self):
+        self.assertEqual(len(self.titles("?location=New+York+City%2C+NY")), 5)  # old link -> New York
+        self.assertEqual(len(self.titles("?location=Mars")), 9)  # unknown -> no filter, no error
+
+    def test_combines_with_search(self):
+        self.assertEqual(self.titles("?location=new-york&q=city"), ["Multi city", "NY city"])
+
+
+class PlacesInTests(SimpleTestCase):
+    def test_examples_from_real_job_boards(self):
+        from .locations import places_in
+        self.assertEqual(set(places_in("New York City, NY; San Francisco, CA")), {"new-york", "san-francisco"})
+        self.assertEqual(set(places_in("London OR Berlin (Remote)")), {"london", "berlin", "remote"})
+        self.assertEqual(set(places_in("Washington, D.C. (Remote)")), {"washington-dc", "remote"})
+        self.assertEqual(set(places_in("Remote - US")), {"remote"})
+        self.assertEqual(places_in("Stockholm, SWE (Remote)")["stockholm"], "Stockholm")
+        self.assertEqual(places_in("United States"), {"united-states": "United States"})
