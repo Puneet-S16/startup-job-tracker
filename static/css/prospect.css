@@ -1309,3 +1309,6 @@ article > header.profile-head { margin: 0 0 28px; padding: 0; background: none; 
   .add-grid { grid-template-columns: minmax(0, 1fr); }
   .view-tabs .view-tabs-edit { margin-left: 0; }
 }
+
+/* After Save, the page comes back to the same job (#job-<id>, issue #116); leave a little room above it. */
+.job[id^="job-"] { scroll-margin-top: 24px; }
