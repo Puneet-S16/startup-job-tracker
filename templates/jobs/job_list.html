@@ -113,7 +113,7 @@
     {% if jobs %}
       <div class="job-rows">
         {% for job, reasons in rows %}
-          <article class="job job-row">
+          <article class="job job-row" id="job-{{ job.pk }}">
             <div class="job-row-logo tinted" style="--tint: {{ job.company.tint }}">
               {% include "includes/logo.html" with company=job.company size=44 %}
             </div>

@@ -61,6 +61,22 @@ class SaveJobTests(TrackerTestCase):
         response = self.save(self.pm, next="/jobs/?role=product")
         self.assertRedirects(response, "/jobs/?role=product")
 
+    def test_save_comes_back_to_the_same_job_on_the_list(self):
+        # Issue #116: the Save form sends the list address plus #job-<id>, so the browser scrolls back to that job.
+        response = self.save(self.pm, next=f"/jobs/?role=product#job-{self.pm.pk}")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], f"/jobs/?role=product#job-{self.pm.pk}")
+
+    def test_save_forms_point_back_to_their_job_and_rows_have_matching_ids(self):
+        # Issue #116: on the Jobs list, Home and company pages, every Save form returns to its own row.
+        self.client.force_login(self.me)
+        pages = [reverse("jobs:list") + "?role=product", reverse("home"),
+                 reverse("jobs:company_detail", args=[self.pm.company.pk])]
+        for url in pages:
+            html = self.client.get(url).content.decode()
+            self.assertIn(f'id="job-{self.pm.pk}"', html, url)
+            self.assertRegex(html, rf'name="next" value="[^"]*#job-{self.pm.pk}"', url)
+
     def test_save_never_redirects_to_another_site(self):
         response = self.save(self.pm, next="https://evil.example.com/")
         self.assertRedirects(response, reverse("jobs:list"))
