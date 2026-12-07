@@ -5,8 +5,9 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.db import OperationalError
-from django.test import TestCase
-from django.urls import reverse
+from django.template.loader import get_template
+from django.test import Client, TestCase, override_settings
+from django.urls import path, reverse
 
 from jobs.models import Company, Job
 
@@ -285,3 +286,71 @@ class PostedAgoTests(TestCase):
         }
         for day, expected in cases.items():
             self.assertEqual(posted_ago(day, today), expected, day)
+
+
+# Test-only address that crashes on purpose, to check the "something went wrong" page (issue #119).
+# Used only through override_settings(ROOT_URLCONF="core.tests") below; the real site never sees it.
+def _broken_view(request):
+    raise RuntimeError("Broken on purpose for a test")
+
+
+urlpatterns = [path("broken/", _broken_view)]
+
+
+@override_settings(DEBUG=False)
+class ErrorPageTests(TestCase):
+    """Our own "page not found" (404) and "something went wrong" (500) pages (issue #119)."""
+
+    def test_unknown_address_shows_our_404_page(self):
+        response = self.client.get("/this-page-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+        self.assertContains(response, "We couldn't find that page", status_code=404)
+        self.assertContains(response, f'href="{reverse("jobs:list")}"', status_code=404)
+        self.assertContains(response, f'href="{reverse("home")}"', status_code=404)
+        self.assertNotContains(response, "<h1>Not Found</h1>", status_code=404)  # not Django's plain page
+
+    def test_404_uses_the_prospect_layout(self):
+        html = self.client.get("/this-page-does-not-exist/").content.decode()
+        self.assertIn("<title>Page not found · Prospect</title>", html)
+        self.assertIn('class="wordmark"', html)
+        self.assertIn('class="tabbar"', html)
+        self.assertIn("/static/css/prospect.css", html)
+        self.assertIn('name="viewport"', html)
+
+    def test_404_for_a_missing_job(self):
+        response = self.client.get(reverse("jobs:detail", args=[999999]))
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "We couldn't find that page", status_code=404)
+
+    def test_404_for_logged_out_visitor_needs_no_database(self):
+        with self.assertNumQueries(0):
+            response = self.client.get("/this-page-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, f'href="{reverse("login")}"', status_code=404)
+
+    def test_404_for_logged_in_user(self):
+        user = get_user_model().objects.create_user(email="lost@example.com", password="s3cure-pass-123")
+        self.client.force_login(user)
+        response = self.client.get("/this-page-does-not-exist/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "We couldn't find that page", status_code=404)
+        self.assertContains(response, f'href="{reverse("profiles:edit")}"', status_code=404)
+
+    def test_500_page_renders_on_its_own(self):
+        # No request, no context, no database: it must work even when the rest of the site is broken.
+        with self.assertNumQueries(0):
+            html = get_template("500.html").render()
+        self.assertIn("Something went wrong", html)
+        self.assertIn('name="viewport"', html)
+        self.assertIn('href="/"', html)
+        self.assertNotIn("prospect.css", html)  # self-contained: its few styles are inline
+
+    @override_settings(ROOT_URLCONF="core.tests")
+    def test_crash_shows_our_500_page(self):
+        client = Client(raise_request_exception=False)
+        with self.assertLogs("django.request", level="ERROR"):
+            response = client.get("/broken/")
+        self.assertEqual(response.status_code, 500)
+        self.assertContains(response, "Something went wrong", status_code=500)
+        self.assertNotContains(response, "Broken on purpose", status_code=500)  # never show error details

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% comment %}
+  "Page not found" (issue #119). Django shows this for any wrong address or missing job/company when DEBUG is off.
+  Safe for logged-out visitors: the layout only reads the user from the session, so no database query is needed.
+{% endcomment %}
+
+{% block title %}Page not found · Prospect{% endblock %}
+
+{% block head %}
+  <style>
+    /* Two buttons side by side, the same height (the outline button is full-width by default). */
+    .not-found .button-row { margin-top: 14px; gap: 10px; }
+    .not-found .button-outline { width: auto; padding: 11px 16px; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>We couldn't find that page</h1>
+    <p class="meta">The link may be old or mistyped, or the job may have been taken down.</p>
+  </div>
+  <div class="empty-card not-found">
+    <p>Try the job list, or start again from the home page.</p>
+    <div class="button-row">
+      <a class="button-primary" href="{% url 'jobs:list' %}">Browse jobs</a>
+      <a class="button-outline" href="{% url 'home' %}">Go to Home</a>
+    </div>
+  </div>
+{% endblock %}
