@@ -285,7 +285,39 @@ course key from Kyle hadn't arrived yet. When Kyle's key arrives: in Render, for
 
 Environment variables: `DATABASE_URL`, `SECRET_KEY`, `DEBUG`, optional `ALLOWED_HOSTS`,
 `CSRF_TRUSTED_ORIGINS`, `LOG_LEVEL`, and for the AI recommendations `OPENROUTER_API_KEY` (secret, Render dashboard only)
-and optional `OPENROUTER_MODEL` (default `openai/gpt-4o-mini`). Render's own hostname is allowed automatically.
+and optional `OPENROUTER_MODEL` (default `openai/gpt-4o-mini`), and for password reset emails the `EMAIL_*` variables below.
+Render's own hostname is allowed automatically.
+
+### Email (password reset)
+
+"Forgot password?" on the log in page emails a one-time link (Django's built-in password reset). The site sends email
+through **SMTP** (the standard way to hand an email to an email service) using six environment variables, so any
+provider works (Resend, Postmark, Brevo...). **Until `EMAIL_HOST` is set, nothing is sent:** the email is only
+printed in the server log (Render → the site → **Logs**), and the page still says "Check your email".
+
+Two things to know first:
+- **Render's free plan blocks the usual email ports (25, 465, 587).** Use the provider's alternative port:
+  Resend `2587`, Brevo and Postmark `2525`.
+- **Resend only emails your own address until you verify a domain** you own (Resend → **Domains** → **Add Domain**,
+  then add the DNS records it shows). Without a domain, Brevo lets you verify a single sender email address instead.
+
+Example with Resend (free plan, 3,000 emails a month):
+1. Sign up at https://resend.com → **API Keys** → **Create API Key** → name it `funky-lobsters-staging`,
+   permission **Sending access** → **Add**. Copy the key (starts with `re_`); it's shown only once. Treat it like a password.
+2. Render dashboard → **funky-lobsters-staging** → **Environment** → **Edit** → **Add** for each row:
+
+   | Key | Value |
+   |---|---|
+   | `EMAIL_HOST` | `smtp.resend.com` |
+   | `EMAIL_PORT` | `2587` |
+   | `EMAIL_HOST_USER` | `resend` |
+   | `EMAIL_HOST_PASSWORD` | the `re_...` key from step 1 |
+   | `EMAIL_USE_TLS` | `true` |
+   | `DEFAULT_FROM_EMAIL` | `Prospect <no-reply@your-verified-domain.com>` (before a domain is verified: `Prospect <onboarding@resend.dev>`) |
+
+3. Click **Save, rebuild, and deploy**. When it's live, open `/login/` → **Forgot password?**, enter your email, and check your inbox.
+   Nothing arrived? Render → **Logs**, search for `Failed to send password reset email`.
+4. For production, repeat step 2 on **funky-lobsters** (ideally with its own API key).
 
 ## How we work
 

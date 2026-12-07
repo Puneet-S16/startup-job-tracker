@@ -201,6 +201,25 @@ LOGGING = {
 }
 
 
+# --- Email (password reset, issue #118) --------------------------------------------
+# Any SMTP provider works (Resend, Postmark, Brevo...); everything comes from environment variables.
+# Without EMAIL_HOST, emails are printed to the server log instead of sent (local development, staging
+# without keys), so nothing crashes. Tests always use Django's in-memory test outbox, never a real server.
+# Render's free plan blocks the usual SMTP ports 25, 465 and 587: use the provider's alternative port
+# (Resend: 2587, Brevo and Postmark: 2525). See README, "Email (password reset)".
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or 587)
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", default=True)
+    EMAIL_TIMEOUT = 10  # seconds; a blocked or slow mail server can't freeze the page
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or "Prospect <no-reply@example.com>"
+
+
 # --- AI (OpenRouter) ---------------------------------------------------------------
 # Called only from the server (recommendations/ai.py). The key lives in an environment variable,
 # never in git. Without a key the recommendations page shows a friendly "try again later" message.
