@@ -1,0 +1,45 @@
+<!doctype html>
+<!--
+  "Something went wrong" (issue #119). Django shows this when the site crashes (DEBUG off).
+  Deliberately self-contained: no template tags, no layout, no database, no stylesheet file,
+  so it still works when the rest of the site is broken. Colours and shapes copy the Prospect design.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Something went wrong · Prospect</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px; background: #F4F6F9; color: #0B0D10;
+      font: 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { width: 100%; max-width: 520px; padding: 32px 28px; background: #FFFFFF; border: 1px solid #E3E6EA; border-radius: 28px; }
+    .wordmark { display: inline-block; margin-bottom: 28px; color: #0B0D10; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; }
+    h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.05; letter-spacing: -0.04em; }
+    p { margin: 0 0 24px; color: #5F646B; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+    .buttons a {
+      display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; border-radius: 10px;
+      font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid #0B0D10; background: #0B0D10; color: #FFFFFF;
+    }
+    .buttons a.secondary { background: #FFFFFF; color: #0B0D10; border-color: #D5D9DE; }
+    .buttons a:hover { opacity: 0.9; }
+    @media (min-width: 768px) { main { padding: 44px 40px; } h1 { font-size: 44px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="wordmark" href="/">Prospect</a>
+    <h1>Something went wrong</h1>
+    <p>Sorry, our server hit a problem and couldn't show this page. Please try again in a minute.</p>
+    <div class="buttons">
+      <a href="/">Go to Home</a>
+      <a class="secondary" href="/jobs/">Browse jobs</a>
+    </div>
+  </main>
+</body>
+</html>
