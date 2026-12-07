@@ -853,3 +853,19 @@ class PlacesInTests(SimpleTestCase):
         self.assertEqual(set(places_in("Remote - US")), {"remote"})
         self.assertEqual(places_in("Stockholm, SWE (Remote)")["stockholm"], "Stockholm")
         self.assertEqual(places_in("United States"), {"united-states": "United States"})
+
+    def test_odd_text_never_makes_a_blank_place(self):
+        # Review of PR #127: punctuation-only or non-Latin text must not create an option with an empty value.
+        from .locations import place_options, places_in
+        self.assertEqual(places_in("—"), {})
+        self.assertEqual(places_in("-"), {})
+        self.assertNotIn("", [key for key, _, _ in place_options({"—": 2, "東京": 1, "New York": 3})])
+        self.assertEqual(set(places_in("São Paulo")), {"sao-paulo"})
+
+    def test_an_unlisted_second_city_gets_its_own_place(self):
+        from .locations import places_in
+        self.assertEqual(set(places_in("London or Paris")), {"london", "paris"})
+        self.assertEqual(set(places_in("Remote (US); Paris, France")), {"remote", "paris"})
+        self.assertEqual(set(places_in("Tampa Bay Area")), {"tampa-bay-area"})  # not San Francisco
+        self.assertEqual(set(places_in("San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States")),
+                         {"san-francisco", "new-york", "portland", "remote"})  # no "United States" place

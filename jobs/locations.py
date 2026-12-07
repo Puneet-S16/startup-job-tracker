@@ -13,11 +13,12 @@ Pure functions, no database: the view calls them on the jobs it already loaded.
 """
 
 import re
+import unicodedata
 
 # (key used in the address, label shown in the dropdown, pattern that finds it in a location text)
 KNOWN_PLACES = [
     ("new-york", "New York", r"\bnew york\b|\bnyc\b|\bbrooklyn\b|\bmanhattan\b"),
-    ("san-francisco", "San Francisco", r"\bsan francisco\b|\bsf bay\b|\bbay area\b"),
+    ("san-francisco", "San Francisco", r"\bsan francisco\b|\bsf bay area\b|\bsan francisco bay area\b"),
     ("boston", "Boston", r"\bboston\b|\bcambridge, ma\b"),
     ("new-haven", "New Haven", r"\bnew haven\b"),
     ("washington-dc", "Washington, D.C.", r"\bwashington,? d\.?c\b|\bwashington dc\b"),
@@ -41,21 +42,46 @@ _LABELS = {key: label for key, label, _ in KNOWN_PLACES} | {REMOTE[0]: REMOTE[1]
 
 
 def _slug(text):
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    """Address key for a place: "São Paulo" -> "sao-paulo". Empty for text with no letters or digits ("—")."""
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+
+
+def _fallback_place(part):
+    """A place for a piece of location text that names no known city, or None (e.g. "Remote", "—")."""
+    base = re.sub(r"\([^)]*\)", " ", part).split(",")[0]
+    base = " ".join(base.split())
+    if not base or re.search(r"\bremote\b", base, re.IGNORECASE):
+        return None
+    key = _slug(base)
+    return (key, base) if key and key != REMOTE[0] else None
 
 
 def places_in(location):
-    """The places a location belongs to, as {key: label}. Never empty for a non-blank location."""
+    """The places a location belongs to, as {key: label}. Empty only for text with no usable place ("—")."""
     text = location or ""
     found = {key: label for key, label, pattern in _PATTERNS if pattern.search(text)}
     if re.search(r"\bremote\b", text, re.IGNORECASE):
         found[REMOTE[0]] = REMOTE[1]
-    if not any(key != REMOTE[0] for key in found):
-        # No known city: use the first part, without "(Remote)", "(HQ)" etc., e.g. "Hyderabad", "Europe", "India".
-        base = re.sub(r"\([^)]*\)", " ", text).split(",")[0].split(";")[0]
-        base = " ".join(base.split())
-        if base and not re.search(r"\bremote\b", base, re.IGNORECASE):
-            found.setdefault(_slug(base), base)
+    # Pieces that name no known city still get a place of their own ("Hyderabad", "Europe (Remote)",
+    # the "Paris" in "London or Paris"), so no job disappears from the filter.
+    # Split on ";", "/", "|" and " or ", remembering which separator came before each piece.
+    pieces = re.split(r"(;|/|\||\s+or\s+)", text, flags=re.IGNORECASE)
+    after_remote, separator = False, ""
+    for i, part in enumerate(pieces):
+        if i % 2:  # a separator
+            separator = part.strip().lower()
+            continue
+        # "Remote within Canada or United States": a piece joined by "or" to a "Remote ..." piece still describes
+        # the remote area, so it is not a place of its own. After ";" or "/" a new place starts.
+        continues_remote = after_remote and separator == "or"
+        after_remote = bool(re.search(r"\bremote\b", part, re.IGNORECASE)) or continues_remote
+        if continues_remote:
+            continue
+        if not any(pattern.search(part) for _, _, pattern in _PATTERNS):
+            place = _fallback_place(part)
+            if place:
+                found.setdefault(*place)
     return found
 
 
