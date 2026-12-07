@@ -2,7 +2,7 @@ import logging
 import os
 
 from django.db import connection
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Max, Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -18,16 +18,33 @@ HOME_JOB_COUNT = 6         # "Latest jobs": two rows of three cards on a laptop
 TICKER_COMPANY_COUNT = 12  # "Hiring now": companies with the most open jobs
 
 
+def latest_job_per_company(jobs, count):
+    """The newest job of each of the `count` companies that posted most recently, newest first (issue #97).
+
+    "Newest" follows Job's ordering (-posted_date, -id): on the same day, the job added last wins. Always 3 queries,
+    however many jobs or companies there are (no query per company), and no Postgres-only SQL:
+    1. each company's newest posting date; the `count`-th newest of those is the cut-off date;
+    2. the highest job id per company and day, from the cut-off date on, to settle same-day ties;
+    3. the chosen jobs, with their companies (select_related).
+    """
+    ranked = list(jobs.values("company").annotate(latest=Max("posted_date")).order_by("-latest")[:count])
+    if not ranked:
+        return []
+    cutoff = ranked[-1]["latest"]  # no company older than this can make the list
+    newest = {}  # company id -> (posted_date, id) of its newest job
+    for row in jobs.filter(posted_date__gte=cutoff).values("company", "posted_date").annotate(top_id=Max("id")):
+        newest[row["company"]] = max(newest.get(row["company"], (cutoff, 0)), (row["posted_date"], row["top_id"]))
+    ids = [job_id for _, job_id in sorted(newest.values(), reverse=True)[:count]]
+    by_id = jobs.filter(pk__in=ids).select_related("company").in_bulk()
+    return [by_id[job_id] for job_id in ids]
+
+
 def home(request):
     """Home page (issue #74), the same for everyone: Golden Gate photo, search, "Hiring now" ticker, latest jobs.
 
     Public since #71: logged-out visitors see the jobs too; Save leads them to sign up."""
     open_jobs = Job.objects.open()
-    # At most one card per company (issue #97): keep only each company's newest open job, then take the newest 6.
-    # Job's default ordering is newest first. The subquery runs inside the same database query (no query per
-    # company), and select_related loads each company in that query too. Works on SQLite and Postgres.
-    company_newest_job = open_jobs.filter(company=OuterRef("company")).order_by(*Job._meta.ordering).values("pk")[:1]
-    newest_jobs = open_jobs.filter(pk=Subquery(company_newest_job)).select_related("company")[:HOME_JOB_COUNT]
+    newest_jobs = latest_job_per_company(open_jobs, HOME_JOB_COUNT)
     hiring = (
         Company.objects.annotate(open_count=Count("jobs", filter=Q(jobs__is_open=True)))
         .filter(open_count__gt=0)

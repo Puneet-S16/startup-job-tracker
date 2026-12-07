@@ -168,6 +168,30 @@ class HomeNewestJobsTests(TestCase):
         # "See all" still counts every open job, not just the cards shown.
         self.assertContains(response, f'href="{reverse("jobs:list")}">See all 11 jobs</a>')
 
+    def test_same_date_tie_within_a_company_the_higher_id_wins(self):
+        # Job's ordering is (-posted_date, -id): on the same day, the job added last is the newest.
+        first = Job.objects.create(company=self.company, title="First", location="NY", posted_date=date(2026, 11, 5),
+                                   apply_url="https://lanternfish-labs.example.com/careers/a")
+        second = Job.objects.create(company=self.company, title="Second", location="NY", posted_date=date(2026, 11, 5),
+                                    apply_url="https://lanternfish-labs.example.com/careers/b")
+        self.assertGreater(second.pk, first.pk)
+        shown = list(self.client.get(reverse("home")).context["newest_jobs"])
+        self.assertEqual(shown, [second])
+
+    def test_same_date_tie_between_companies_is_broken_by_their_newest_job_id(self):
+        # Ranking companies uses the id of each company's newest job, not the highest id of any of its jobs:
+        # Old Co's highest id is on an older day, so it must not jump ahead of the companies tied on the latest day.
+        old_co = Company.objects.create(name="Old Co")
+        Job.objects.create(company=old_co, title="Old Co latest", location="NY", posted_date=date(2026, 11, 10),
+                           apply_url="https://old.example.com/1")
+        tied = self.make_company_jobs(6)
+        Job.objects.filter(pk__in=[job.pk for job in tied]).update(posted_date=date(2026, 11, 10))
+        Job.objects.create(company=old_co, title="Old Co older", location="NY", posted_date=date(2026, 11, 1),
+                           apply_url="https://old.example.com/2")  # the highest id overall, but an older day
+        shown = list(self.client.get(reverse("home")).context["newest_jobs"])
+        self.assertEqual([job.title for job in shown],
+                         ["Job at 6", "Job at 5", "Job at 4", "Job at 3", "Job at 2", "Job at 1"])
+
     def test_a_closed_newer_job_does_not_hide_the_company(self):
         older, newer = self.make_jobs(2)
         newer.is_open = False
@@ -252,12 +276,13 @@ class HomeNewestJobsTests(TestCase):
     def test_uses_a_fixed_number_of_queries(self):
         self.make_jobs(5)
         self.client.force_login(self.user)
-        # session, user, saved jobs, newest jobs with companies, open job count, ticker companies
-        with self.assertNumQueries(6):
+        # session, user, saved jobs, open job count, ticker companies, and 3 for "Latest jobs" (issue #97:
+        # companies' newest dates, same-day tie-break, the chosen jobs with their companies)
+        with self.assertNumQueries(8):
             self.client.get(reverse("home"))
         self.make_jobs(20, company=Company.objects.create(name="More Co"))
         self.make_company_jobs(10)  # many companies: still no query per company (issue #97)
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(8):
             self.client.get(reverse("home"))
 
 
