@@ -869,3 +869,25 @@ class PlacesInTests(SimpleTestCase):
         self.assertEqual(set(places_in("Tampa Bay Area")), {"tampa-bay-area"})  # not San Francisco
         self.assertEqual(set(places_in("San Francisco, CA, New York, NY, Portland, OR, or Remote within Canada or United States")),
                          {"san-francisco", "new-york", "portland", "remote"})  # no "United States" place
+
+    def test_words_that_are_never_places_are_skipped(self):
+        # Issue #132: work-arrangement words must never appear in the Location filter.
+        from .locations import places_in
+        self.assertEqual(set(places_in("Remote/Hybrid")), {"remote"})
+        self.assertEqual(places_in("On-site / Hybrid"), {})
+        self.assertEqual(set(places_in("Full-time / Remote")), {"remote"})
+        self.assertEqual(set(places_in("In-office (NYC) | Hybrid")), {"new-york"})
+        self.assertEqual(places_in("Anywhere"), {})
+        self.assertEqual(places_in("TBD"), {})
+
+    def test_not_applicable_is_one_token(self):
+        # Issue #132: "N/A" must not become the places "N" and "A".
+        from .locations import places_in
+        self.assertEqual(places_in("N/A"), {})
+        self.assertEqual(set(places_in("Remote / N/A")), {"remote"})
+
+    def test_state_abbreviation_before_or_is_not_the_word_or(self):
+        # Issue #132: "Bend, OR or Boise, ID" is two cities, not a place called "or Boise".
+        from .locations import places_in
+        self.assertEqual(set(places_in("Bend, OR or Boise, ID")), {"bend", "boise"})
+        self.assertEqual(set(places_in("Portland, OR or Seattle, WA")), {"portland", "seattle"})
