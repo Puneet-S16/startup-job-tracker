@@ -33,6 +33,20 @@ services:
         value: openai/gpt-4o-mini
       - key: WEB_CONCURRENCY
         value: "2"            # number of gunicorn workers; fits the free plan's memory
+      # Email for "Forgot password?" (#118). Without EMAIL_HOST no reset email is sent (warning in the log).
+      # Set these in the Render dashboard (see README, "Email (password reset)"). Free plan: use port 2587 (Resend).
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false           # the provider's API key; never in git
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
 
   - type: web
     name: funky-lobsters      # production: https://funky-lobsters.onrender.com
@@ -60,3 +74,15 @@ services:
         value: openai/gpt-4o-mini
       - key: WEB_CONCURRENCY
         value: "2"
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
