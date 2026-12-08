@@ -69,7 +69,7 @@ def places_in(location):
     text = re.sub(r"\bn\s*/\s*a\b", " ", text, flags=re.IGNORECASE)
     # "Bend, OR or Boise, ID": a two-letter state before " or " is not the word "or" (issue #132),
     # so split there first; the remaining pieces are split as usual below.
-    text = re.sub(r"\b([A-Z]{2})\s+or\s+", r"\1; ", text)
+    text = re.sub(r",\s*([A-Z]{2})\s+or\s+", r", \1; ", text)
     found = {key: label for key, label, pattern in _PATTERNS if pattern.search(text)}
     if re.search(r"\bremote\b", text, re.IGNORECASE):
         found[REMOTE[0]] = REMOTE[1]

@@ -891,3 +891,28 @@ class PlacesInTests(SimpleTestCase):
         from .locations import places_in
         self.assertEqual(set(places_in("Bend, OR or Boise, ID")), {"bend", "boise"})
         self.assertEqual(set(places_in("Portland, OR or Seattle, WA")), {"portland", "seattle"})
+
+    def test_remote_us_or_canada(self):
+        # Issue #132: "Remote - US or Canada" should return only "remote", not split on US or.
+        from .locations import places_in
+        self.assertEqual(set(places_in("Remote - US or Canada")), {"remote"})
+
+    def test_boston_denver(self):
+        # Issue #132: Boston and Denver are separate cities split by "/".
+        from .locations import places_in
+        self.assertEqual(set(places_in("Boston/Denver")), {"boston", "denver"})
+
+    def test_hybrid_on_site(self):
+        # Issue #132: Hybrid/On-site should not produce place entries.
+        from .locations import places_in
+        self.assertEqual(places_in("Hybrid/On-site"), {})
+
+    def test_part_time_onsite(self):
+        # Issue #132: Part-time / Onsite should not produce place entries.
+        from .locations import places_in
+        self.assertEqual(places_in("Part-time / Onsite"), {})
+
+    def test_n_a_or_remote(self):
+        # Issue #132: "N/A or Remote" should return only "remote".
+        from .locations import places_in
+        self.assertEqual(set(places_in("N/A or Remote")), {"remote"})
